@@ -10,8 +10,7 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "verify": "pnpm check-types && pnpm lint && pnpm test && pnpm build",
-    "release": "node scripts/release-menu.mjs",
-    "publish:npm": "node scripts/publish-npm.mjs"
+    "release": "node scripts/release-menu.mjs"
   },
   "devDependencies": {
     "prettier": "3.9.6",

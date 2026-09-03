@@ -7,7 +7,6 @@ import { resolve } from "node:path";
 const rootDirectory = resolve(import.meta.dirname, "..");
 const packageDirectory = resolve(rootDirectory, "packages/inspecta-react");
 const packageFilter = "@cp949/inspecta-react";
-const confirmationEnvironment = "INSPECTA_PUBLISH_CONFIRMED";
 
 function run(command, args, { cwd = rootDirectory, env = process.env } = {}) {
   const executable =
@@ -53,10 +52,8 @@ function runChoice(choice) {
   const releaseItArguments = getReleaseItArguments(choice);
   if (releaseItArguments === null) return 0;
 
-  const env = { ...process.env, [confirmationEnvironment]: "1" };
   return run("pnpm", releaseItArguments, {
     cwd: packageDirectory,
-    env,
   });
 }
 
