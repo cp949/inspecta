@@ -136,3 +136,31 @@ test("release 커밋은 허용된 파일만 stage하고 commit 뒤 tag를 생성
     ["git", ["tag", "inspecta-react@1.0.0"]],
   ]);
 });
+
+test("이미 release commit된 상태에서는 새 commit 없이 tag만 생성한다", () => {
+  const commands = [];
+  const result = commitRelease("1.0.1", (command, args) => {
+    commands.push([command, args]);
+    if (command === "git" && args[0] === "status") {
+      return { status: 0, stdout: "" };
+    }
+    if (command === "git" && args[0] === "rev-parse") {
+      return { status: 1, stdout: "" };
+    }
+    return { status: 0, stdout: "" };
+  });
+
+  assert.deepEqual(result, {
+    tag: "inspecta-react@1.0.1",
+    message: "release: @cp949/inspecta-react@1.0.1",
+  });
+  assert.deepEqual(commands, [
+    ["git", ["status", "--porcelain"]],
+    ["git", ["diff", "--cached", "--quiet"]],
+    [
+      "git",
+      ["rev-parse", "--verify", "--quiet", "refs/tags/inspecta-react@1.0.1"],
+    ],
+    ["git", ["tag", "inspecta-react@1.0.1"]],
+  ]);
+});

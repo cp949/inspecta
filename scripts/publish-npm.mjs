@@ -198,6 +198,14 @@ export function commitRelease(version, runCommand = run) {
     throw new Error(`${tag} tag가 이미 존재해 커밋을 중단합니다.`);
   }
 
+  if (changedFiles.length === 0) {
+    if (runCommand("git", ["tag", tag]).status !== 0) {
+      throw new Error("release tag 생성에 실패했습니다.");
+    }
+    console.log(`\n${tag} tag를 생성했습니다.`);
+    return { tag, message: getReleaseCommitMessage(version) };
+  }
+
   if (runCommand("git", ["add", "--", ...releaseFiles]).status !== 0) {
     throw new Error("release 파일 stage에 실패했습니다.");
   }
