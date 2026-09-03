@@ -11,6 +11,7 @@
     "publish": true,
     "publishPackageManager": "pnpm",
     "publishPath": ".",
+    "publishArgs": ["--no-git-checks"],
     "tag": "latest"
   },
   "hooks": {
