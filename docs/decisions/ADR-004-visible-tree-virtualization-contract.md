@@ -17,6 +17,8 @@ logical 보이는 순서는 mount된 `treeitem` 등록으로부터 파생된다.
 - 편집/add form과 비동기 change transaction은 path-local draft, pending, error, 취소, focus 동작을 갖는다([ADR-003](./ADR-003-async-change-transaction-contract.md)).
 - SSR 성공과 hydration 일치는 서로 다른 검증 항목이다.
 
+도메인 용어는 `CONTEXT.md`(Logical Row, Mounted Row, Projection Frame, Interaction Pin, Child Catalog, Indexed Access, Sequential Access, Eager Fallback, Performance Grade)를 따른다.
+
 ## 결정
 
 viewport, overscan, interaction-pin된 행만 렌더링하는 opt-in virtualized tree 모드를 추가한다. 기존 value-adapter, 키보드, 검색 navigation, 편집, transaction, SSR, 접근성 계약은 그대로 유지한다. child 발견·해석은 모든 JavaScript collection이 viewport 크기로 bound된 random-access 작업을 제공한다고 주장하는 대신, 명시적인 performance grade(`bounded-random`/`bounded-sequential`/`eager-fallback`)를 노출한다.

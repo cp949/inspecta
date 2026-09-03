@@ -10,6 +10,8 @@ Accepted — 1.0.0에 구현됨. 계약 세부사항(타입, 상태 머신, UI �
 
 `onChange`는 계속 유일한 persistence adapter이고 `value` prop은 계속 유일한 canonical document다. 이 계약은 [ADR-002](./ADR-002-value-adapter-contract.md)가 정의한 value adapter의 동기 판단(match/presentation/child/renderer/copy/codec)에는 영향을 주지 않는다.
 
+도메인 용어는 `CONTEXT.md`(Change Proposal, Change Transaction, Persistence Adapter, Accepted, Rejected, Failed, Cancelled, Superseded, Rollback)를 따른다.
+
 ## 결정
 
 `onChange`를 하나의 공개 interface로 확장해 동기·비동기 decision을 모두 받는다. `value`는 계속 유일한 canonical document이고, 이 모듈은 viewer 전체의 single-flight in-flight mutation, `AbortSignal` 기반 취소, generation 기반 late-result 격리, controlled-value·adapter·capability·unmount에 의한 supersession, replace/insert/remove 각각의 path-local pending·실패 표시, 거부·실패 이후의 draft 보존을 소유한다.
