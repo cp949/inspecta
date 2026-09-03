@@ -1,0 +1,444 @@
+.inspecta-react {
+  min-height: 96px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--inspecta-foreground, #344054);
+}
+
+.inspecta-react .copy-to-clipboard-container {
+  vertical-align: top;
+  display: inline-flex;
+  align-items: center;
+}
+
+.inspecta-react .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  margin: -1px;
+}
+
+.inspecta-react .copy-icon {
+  display: inline-block;
+}
+
+.inspecta-react .copy-icon--copied {
+  animation: inspecta-copy-pulse 1200ms ease;
+}
+
+@keyframes inspecta-copy-pulse {
+  0% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* 기본 tree presentation: compact한 텍스트 나열 대신 제품 UI에 어울리는 계층형 행을 만든다. */
+.inspecta-react [role='tree'] {
+  padding: 8px 4px;
+}
+
+.inspecta-react [role='treeitem'] {
+  position: relative;
+  padding-top: 0 !important;
+  padding-right: 8px !important;
+  padding-bottom: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 8px;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.inspecta-react .document-node-row:hover {
+  background: var(--inspecta-hover, transparent);
+  border-radius: 8px;
+}
+
+/*
+ * 이 세로 가이드 선은 자식을 감싸는 `.document-node-children` wrapper가 없는
+ * treeitem 전용이다(array-group, virtual 모드 flat row). wrapper가 있는 일반
+ * DocumentNode는 `.document-node-children`의 border-left가 같은 역할을 이미
+ * 하므로, 전체 `[role='treeitem']`에 적용하면 두 선이 1px 간격으로 겹쳐
+ * 보인다.
+ */
+.inspecta-react .array-group[aria-expanded]::before,
+.inspecta-react .document-node-virtual[aria-expanded]::before {
+  content: '';
+  position: absolute;
+  top: 27px;
+  bottom: 0;
+  left: 16px;
+  border-left: 1px solid var(--inspecta-border, #e5e7eb);
+  pointer-events: none;
+}
+
+.inspecta-react .document-node-children {
+  position: relative;
+  margin-left: 17px;
+  padding-left: 10px;
+  border-left: 1px solid var(--inspecta-border, #e5e7eb);
+}
+
+.inspecta-react .document-node-children > .document-collection-close {
+  display: block;
+  padding: 2px 0 4px;
+  color: var(--inspecta-muted, #98a2b3);
+}
+
+.inspecta-react .document-node-row {
+  display: grid;
+  grid-template-columns:
+    28px minmax(min-content, max-content) minmax(min-content, 1fr)
+    minmax(0, max-content) auto;
+  grid-template-areas: 'disclosure label value metadata actions';
+  align-items: center;
+  min-height: 32px;
+  gap: 6px;
+  white-space: normal;
+}
+
+.inspecta-react .document-node-disclosure {
+  grid-area: disclosure;
+  min-width: 0;
+}
+.inspecta-react .document-node-label-area {
+  grid-area: label;
+}
+.inspecta-react .document-node-value-area {
+  grid-area: value;
+}
+.inspecta-react .document-node-metadata {
+  grid-area: metadata;
+  min-width: 0;
+}
+
+.inspecta-react .document-node-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--inspecta-border, #d0d5dd);
+  border-radius: 6px;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-control, #667085);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.inspecta-react .document-node-toggle:hover {
+  border-color: var(--inspecta-focus, #a897ff);
+  color: var(--inspecta-accent, #7c5cff);
+  transform: translateY(-1px);
+}
+
+.inspecta-react .document-node-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inspecta-react .document-node-label > span {
+  margin-left: 2px;
+}
+
+.inspecta-react .document-collection-summary,
+.inspecta-react .document-value-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inspecta-react .data-type-label,
+.inspecta-react .object-size {
+  opacity: 0.72;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.inspecta-react .document-value {
+  overflow-wrap: anywhere;
+}
+
+.inspecta-react .object-size {
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--inspecta-object-size-bg, #f2f4f7);
+}
+
+.inspecta-react .document-node-actions {
+  grid-area: actions;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.inspecta-react .document-node-row:hover .document-node-actions,
+.inspecta-react [role='treeitem']:focus-visible > .document-node-row .document-node-actions,
+.inspecta-react .document-node-row:focus-within .document-node-actions {
+  opacity: 1;
+}
+
+.inspecta-react .document-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px 34px;
+  padding: 8px 10px;
+  border: 1px solid var(--inspecta-border, #e9dfff);
+  border-radius: 9px;
+  background: var(--inspecta-background, #fbfaff);
+  color: var(--inspecta-muted, #667085);
+  font-size: 12px;
+}
+
+.inspecta-react .document-add-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inspecta-react .document-add-form input {
+  width: min(220px, 42vw);
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--inspecta-border, #d0d5dd);
+  border-radius: 6px;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-foreground, #344054);
+  font: inherit;
+}
+
+.inspecta-react .document-add-form button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--inspecta-border, #d9d0ff);
+  border-radius: 6px;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-control, #6941c6);
+  font-size: 0;
+  cursor: pointer;
+}
+
+.inspecta-react .document-add-form button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.inspecta-react .document-add-form button:hover {
+  background: var(--inspecta-border, #f1edff);
+}
+
+.inspecta-react .document-add-form button.document-add-apply {
+  border-color: var(--inspecta-control, #6a45f0);
+  background: var(--inspecta-control, #6a45f0);
+  color: var(--inspecta-control-foreground, #fff);
+}
+
+.inspecta-react .document-edit-form {
+  display: flex;
+  width: min(100%, 760px);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--inspecta-border, #d9d0ff);
+  border-radius: 10px;
+  background: var(--inspecta-background, #fbfaff);
+  box-shadow: 0 0 0 3px var(--inspecta-focus-shadow, transparent);
+}
+
+.inspecta-react .document-edit-sub-row {
+  display: flex;
+  grid-column: 1 / -1;
+  padding: 5px 0 5px calc(var(--inspecta-editor-indent, 20px));
+}
+
+.inspecta-react .document-edit-form input,
+.inspecta-react .document-edit-form textarea,
+.inspecta-react .document-edit-form select {
+  flex: 1 1 220px;
+  min-width: 180px;
+  min-height: 30px;
+  max-height: 96px;
+  resize: vertical;
+  padding: 6px 9px;
+  border: 1px solid var(--inspecta-border, #d0d5dd);
+  border-radius: 7px;
+  outline: none;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-foreground, #344054);
+  font:
+    13px/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+.inspecta-react .document-edit-form input:focus,
+.inspecta-react .document-edit-form textarea:focus,
+.inspecta-react .document-edit-form select:focus {
+  border-color: var(--inspecta-focus, #9b8afb);
+  box-shadow: 0 0 0 3px var(--inspecta-focus-shadow, transparent);
+}
+
+.inspecta-react .document-edit-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--inspecta-muted, #667085);
+  font-size: 11px;
+}
+
+.inspecta-react .document-edit-type select {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 6px;
+}
+
+.inspecta-react .document-edit-form input {
+  flex: 1 1 220px;
+  min-width: 180px;
+  min-height: 30px;
+  padding: 6px 9px;
+  outline: none;
+}
+
+.inspecta-react .document-edit-form > button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--inspecta-border, #d0d5dd);
+  border-radius: 7px;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-control, #667085);
+  font-size: 0;
+  cursor: pointer;
+}
+
+.inspecta-react .document-edit-form > button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.inspecta-react .document-edit-form > button.document-edit-apply {
+  /* #6a45f0(짙은 violet)은 --inspecta-control 미설정 시(투명 배경 테마) 흰 텍스트가
+     여기 얹혀도 4.5:1 이상을 유지하도록 고른 폴백이다 — 원래 #7c5cff는 흰 텍스트
+     기준 4.35:1로 WCAG AA에 살짝 못 미쳤다(getStyle.ts의 controlForeground 계산과
+     쌍을 이룬다). --inspecta-accent(줄 109 hover 색)는 별개 토큰이라 영향 없다. */
+  border-color: var(--inspecta-control, #6a45f0);
+  background: var(--inspecta-control, #6a45f0);
+  color: var(--inspecta-control-foreground, #fff);
+}
+
+.inspecta-react .document-edit-form [role='alert'] {
+  flex-basis: 100%;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: var(--inspecta-background, #fff1f0);
+  color: var(--inspecta-danger, #c43227);
+  font-size: 11px;
+}
+
+.inspecta-react .inspecta-hit-area,
+.inspecta-react .document-node-actions > button,
+.inspecta-react .copy-to-clipboard {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--inspecta-border, #e4e7ec);
+  border-radius: 7px;
+  background: var(--inspecta-background, #fff);
+  color: var(--inspecta-control, #667085);
+  font-size: 0;
+  cursor: pointer;
+}
+
+.inspecta-react .document-node-actions > button:hover,
+.inspecta-react .copy-to-clipboard:hover {
+  border-color: var(--inspecta-focus, #b8adff);
+  color: var(--inspecta-accent, #6941c6);
+  background: var(--inspecta-background, #faf9ff);
+}
+
+.inspecta-react .inspecta-action-button svg,
+.inspecta-react .copy-to-clipboard svg,
+.inspecta-react .document-node-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.inspecta-react .document-reference {
+  padding: 3px 8px;
+  border: 1px solid var(--inspecta-border, #c9bfff);
+  border-radius: 6px;
+  background: var(--inspecta-background, #faf9ff);
+  color: var(--inspecta-accent, #6941c6);
+  cursor: pointer;
+}
+
+/*
+ * accessibility validation 구현 작업 A: 활성 treeitem의 keyboard focus를 명확히 드러낸다. 브라우저 기본
+ * focus ring만으로는 소비자 애플리케이션의 global CSS reset(예: `*:focus{outline:0}`
+ * 계열의 legacy reset)에 의해 쉽게 사라질 수 있어 별도 규칙을 명시한다. `:focus-visible`을
+ * 써서 keyboard 포커스에만 적용하고 pointer(click) 포커스에서는 브라우저 heuristic에
+ * 맡긴다.
+ */
+.inspecta-react [role='treeitem']:focus-visible {
+  outline: 2px solid var(--inspecta-focus, #9b8afb);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--inspecta-focus-shadow, transparent);
+}
+
+.inspecta-react .inspecta-action-button:focus-visible,
+.inspecta-react .copy-to-clipboard:focus-visible,
+.inspecta-react .document-node-toggle:focus-visible {
+  outline: 2px solid var(--inspecta-focus, #9b8afb);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--inspecta-focus-shadow, transparent);
+}
+
+@media (max-width: 520px) {
+  .inspecta-react .document-node-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'disclosure label actions'
+      'disclosure value value'
+      '. metadata metadata';
+  }
+}
+
+.inspecta-react [data-inspecta-virtual-viewport] [role='treeitem'] {
+  box-sizing: border-box;
+  min-height: 24px;
+}

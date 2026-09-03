@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>inspecta-react browser harness</title>
+  </head>
+  <body>
+    <!--
+      implementation 작업 A/C가 공유하는 최소 Playwright harness 진입점이다.
+      Vite dev server가 이 디렉터리를 root로 서빙하며, main.tsx가 패키지의
+      실제 src/index.ts를 그대로 import하므로 dist 산출물이 아닌 실제 소스
+      CSS/컴포넌트가 브라우저에서 렌더링된다.
+    -->
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

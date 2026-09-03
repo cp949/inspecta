@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>inspecta-react browser harness (shadow dynamic)</title>
+  </head>
+  <body>
+    <!--
+      review 12차 재검토 fix(Critical, browser-test 커버리지): P6-shadow(shadow DOM 안에서
+      트리 밖(light DOM)으로 진짜 이동한 focus를 shadow 안 트리가 훔쳐오는 회귀) 시나리오
+      전용 harness. `dynamic.html`과 달리 Inspecta를 shadow root 안에 마운트한다.
+    -->
+    <div id="root"></div>
+    <script type="module" src="./shadow-dynamic.tsx"></script>
+  </body>
+</html>
