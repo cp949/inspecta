@@ -127,6 +127,7 @@ test("release 커밋은 허용된 파일만 stage하고 commit 뒤 tag를 생성
         "--",
         "package.json",
         "packages/inspecta-react/package.json",
+        "packages/inspecta-react/tsdown.config.ts",
         "scripts/publish-npm.mjs",
         "scripts/publish-npm.test.mjs",
       ],

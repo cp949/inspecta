@@ -13,6 +13,7 @@ const confirmationEnvironment = "INSPECTA_PUBLISH_CONFIRMED";
 const releaseFiles = [
   "package.json",
   "packages/inspecta-react/package.json",
+  "packages/inspecta-react/tsdown.config.ts",
   "scripts/publish-npm.mjs",
   "scripts/publish-npm.test.mjs",
 ];

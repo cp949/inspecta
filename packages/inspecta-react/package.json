@@ -1,8 +1,17 @@
 {
   "name": "@cp949/inspecta-react",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Interactive React component for displaying and editing JSON/JS objects.",
+  "author": "cp949",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cp949/inspecta.git"
+  },
+  "homepage": "https://github.com/cp949/inspecta/tree/main/packages/inspecta-react",
+  "bugs": {
+    "url": "https://github.com/cp949/inspecta/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
