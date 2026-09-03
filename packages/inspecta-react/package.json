@@ -1,6 +1,6 @@
 {
   "name": "@cp949/inspecta-react",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Interactive React component for displaying and editing JSON/JS objects.",
   "author": "cp949",
   "license": "MIT",
