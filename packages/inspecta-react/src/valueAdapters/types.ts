@@ -183,20 +183,17 @@ export interface TerminalAdapterBuilder<Id extends string, T> {
   build(): ValueAdapter<T, Id>;
 }
 
-export interface ScalarAdapterBuilder<
-  Id extends string,
-  T,
-> extends TerminalAdapterBuilder<Id, T> {
+export interface ScalarAdapterBuilder<Id extends string, T> extends TerminalAdapterBuilder<Id, T> {
   strictJson(project: (value: T) => JsonValue): ScalarAdapterBuilder<Id, T>;
   hideRawSelection(): ScalarAdapterBuilder<Id, T>;
   renderer(render: (props: SemanticRendererProps) => ReactNode): ScalarAdapterBuilder<Id, T>;
   edit(codec: EditCodec<T>): ScalarAdapterBuilder<Id, T>;
 }
 
-export interface CollectionAdapterBuilder<
-  Id extends string,
-  T,
-> extends TerminalAdapterBuilder<Id, T> {
+export interface CollectionAdapterBuilder<Id extends string, T> extends TerminalAdapterBuilder<
+  Id,
+  T
+> {
   strictJson(project: (value: T) => JsonValue): CollectionAdapterBuilder<Id, T>;
   hideRawSelection(): CollectionAdapterBuilder<Id, T>;
   renderer(render: (props: SemanticRendererProps) => ReactNode): CollectionAdapterBuilder<Id, T>;

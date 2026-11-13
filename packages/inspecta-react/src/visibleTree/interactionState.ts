@@ -1,9 +1,9 @@
-import { formatDocumentPathIdentity } from "../valueAdapters/documentPath.js";
-import type { DocumentPath, ValueAdapter } from "../valueAdapters/types.js";
+import { formatDocumentPathIdentity } from '../valueAdapters/documentPath.js';
+import type { DocumentPath, ValueAdapter } from '../valueAdapters/types.js';
 
 export interface LogicalInteractionRecord {
   readonly capabilityGeneration: number;
-  readonly form: "edit" | "add" | null;
+  readonly form: 'edit' | 'add' | null;
   readonly draft: string;
   readonly parseError: string | null;
 }
@@ -15,12 +15,8 @@ export interface LogicalInteractionState {
     canChange: boolean,
   ): boolean;
   read(path: DocumentPath): LogicalInteractionRecord | undefined;
-  updateDraft(
-    path: DocumentPath,
-    draft: string,
-    parseError: string | null,
-  ): void;
-  open(path: DocumentPath, form: "edit" | "add", draft: string): void;
+  updateDraft(path: DocumentPath, draft: string, parseError: string | null): void;
+  open(path: DocumentPath, form: 'edit' | 'add', draft: string): void;
   close(path: DocumentPath): void;
   replaceGeneration(
     snapshotId: symbol,
@@ -42,8 +38,7 @@ export function createLogicalInteractionState(
   let records = new Map<symbol, Map<string, LogicalInteractionRecord>>();
   const listeners = new Set<() => void>();
 
-  const keyOf = (path: DocumentPath): string =>
-    formatDocumentPathIdentity(path);
+  const keyOf = (path: DocumentPath): string => formatDocumentPathIdentity(path);
   const publish = (): void => {
     for (const listener of listeners) listener();
   };
@@ -82,10 +77,7 @@ export function createLogicalInteractionState(
       const key = keyOf(path);
       const current = records.get(currentSnapshotId)?.get(key);
       if (current === undefined) return;
-      currentRecords().set(
-        key,
-        Object.freeze({ ...current, draft, parseError }),
-      );
+      currentRecords().set(key, Object.freeze({ ...current, draft, parseError }));
       publish();
     },
     close(path) {

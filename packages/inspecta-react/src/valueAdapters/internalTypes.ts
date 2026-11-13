@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { ChildAccess } from "../visibleTree/types.js";
+import type { ReactNode } from 'react';
+import type { ChildAccess } from '../visibleTree/types.js';
 import type {
   AdapterDiagnostic,
   ChildFactory,
@@ -18,44 +18,39 @@ import type {
   SemanticPresentation,
   SemanticRendererProps,
   ValueAdapter,
-} from "./types.js";
+} from './types.js';
 
 export interface CompiledScalarShape<T> {
-  readonly kind: "scalar";
+  readonly kind: 'scalar';
   readonly present: (value: T, context: PresentContext) => PresentationInput;
   readonly edit?: EditCodec<T>;
 }
 
 export interface CompiledCollectionShape<T> {
-  readonly kind: "collection";
-  readonly present: (
-    value: T,
-    context: PresentContext,
-  ) => CollectionPresentationInput;
-  readonly children: (
-    value: T,
-    child: ChildFactory<T>,
-  ) => Iterable<DocumentChild<T>>;
+  readonly kind: 'collection';
+  readonly present: (value: T, context: PresentContext) => CollectionPresentationInput;
+  readonly children: (value: T, child: ChildFactory<T>) => Iterable<DocumentChild<T>>;
 }
 
 export interface CompiledOpaqueShape<T> {
-  readonly kind: "opaque";
+  readonly kind: 'opaque';
   readonly present: (value: T, context: PresentContext) => PresentationInput;
 }
 
 export type CompiledShape<T> =
-  CompiledScalarShape<T> | CompiledCollectionShape<T> | CompiledOpaqueShape<T>;
+  | CompiledScalarShape<T>
+  | CompiledCollectionShape<T>
+  | CompiledOpaqueShape<T>;
 
 export interface BuiltInSemanticCapabilities {
-  readonly strictJson:
-    "null" | "boolean" | "string" | "number" | "array" | "object" | "none";
-  readonly collection: "array" | "object" | "map" | "set" | "indexed" | null;
-  readonly mutation: "array" | "object" | null;
-  readonly detail: "function" | "error" | null;
+  readonly strictJson: 'null' | 'boolean' | 'string' | 'number' | 'array' | 'object' | 'none';
+  readonly collection: 'array' | 'object' | 'map' | 'set' | 'indexed' | null;
+  readonly mutation: 'array' | 'object' | null;
+  readonly detail: 'function' | 'error' | null;
 }
 
 export const compiledAdapterSymbol: unique symbol = Symbol.for(
-  "@cp949/inspecta-react/compiled-value-adapter/v1",
+  '@cp949/inspecta-react/compiled-value-adapter/v1',
 );
 
 export interface CompiledValueAdapter<T> {
@@ -78,14 +73,13 @@ export interface ResolvedNode {
   readonly parentKind: ParentKind;
   readonly adapterId: string | null;
   readonly isBuiltIn?: boolean;
-  readonly documentKind:
-    "scalar" | "collection" | "opaque" | "invalid" | "reference";
+  readonly documentKind: 'scalar' | 'collection' | 'opaque' | 'invalid' | 'reference';
   readonly presentation: SemanticPresentation | ReferencePresentation;
   readonly delimiters?: readonly [open: string, close: string];
   readonly compiledAdapter?: CompiledValueAdapter<unknown>;
   readonly adapterFailure?: Readonly<{
-    phase: AdapterDiagnostic["phase"];
-    code: AdapterDiagnostic["code"];
+    phase: AdapterDiagnostic['phase'];
+    code: AdapterDiagnostic['code'];
   }>;
 }
 
@@ -97,7 +91,7 @@ export interface ResolvedChild {
 }
 
 export interface ChangeProposalEvent<Root> {
-  readonly kind: "replace" | "insert" | "remove";
+  readonly kind: 'replace' | 'insert' | 'remove';
   readonly path: DocumentPath;
   readonly adapterId: string;
   readonly previousRoot: Root;
@@ -110,52 +104,37 @@ export type ChangeProposal<Root> =
   | ({ readonly ok: true } & ChangeProposalEvent<Root>)
   | {
       readonly ok: false;
-      readonly kind: ChangeProposalEvent<Root>["kind"];
-      readonly code:
-        | "READ_ONLY"
-        | "INVALID_INPUT"
-        | "UNWRITABLE_ANCESTOR"
-        | "STALE_SNAPSHOT";
+      readonly kind: ChangeProposalEvent<Root>['kind'];
+      readonly code: 'READ_ONLY' | 'INVALID_INPUT' | 'UNWRITABLE_ANCESTOR' | 'STALE_SNAPSHOT';
       readonly path: DocumentPath;
       readonly message: string;
     };
 
 export type ResolvedCollectionStructure =
-  | { readonly kind: "array"; readonly length: number }
+  | { readonly kind: 'array'; readonly length: number }
   | {
-      readonly kind: "object";
+      readonly kind: 'object';
       readonly slots: readonly (
-        | { readonly kind: "child" }
-        | { readonly kind: "omitted"; readonly path: DocumentPath }
+        | { readonly kind: 'child' }
+        | { readonly kind: 'omitted'; readonly path: DocumentPath }
       )[];
     }
-  | { readonly kind: "other" }
-  | { readonly kind: "unreadable"; readonly cause?: unknown };
+  | { readonly kind: 'other' }
+  | { readonly kind: 'unreadable'; readonly cause?: unknown };
 
 export interface ValueSnapshot<Root> {
   readonly id: symbol;
   readonly rootValue: Root;
-  resolve(
-    value: unknown,
-    path: DocumentPath,
-    parentKind: ParentKind,
-  ): ResolvedNode;
+  resolve(value: unknown, path: DocumentPath, parentKind: ParentKind): ResolvedNode;
   resolvePath(path: DocumentPath): ResolvedNode | undefined;
-  childAccess?(
-    node: ResolvedNode,
-    options: { readonly sortKeys: boolean },
-  ): ChildAccess;
+  childAccess?(node: ResolvedNode, options: { readonly sortKeys: boolean }): ChildAccess;
   children(node: ResolvedNode): readonly ResolvedChild[];
   collectionStructure(node: ResolvedNode): ResolvedCollectionStructure;
-  reportCopyDiagnostic(
-    node: ResolvedNode,
-    code: AdapterDiagnostic["code"],
-    cause?: unknown,
-  ): void;
+  reportCopyDiagnostic(node: ResolvedNode, code: AdapterDiagnostic['code'], cause?: unknown): void;
   reportAdapterFailure(
     node: ResolvedNode,
-    phase: AdapterDiagnostic["phase"],
-    code: AdapterDiagnostic["code"],
+    phase: AdapterDiagnostic['phase'],
+    code: AdapterDiagnostic['code'],
     cause?: unknown,
   ): void;
   reportRenderFailure(node: ResolvedNode, cause: unknown): void;
@@ -192,10 +171,7 @@ export interface ValueSnapshot<Root> {
 
 /** visible-tree projection만 소비하는 package-private 확장 snapshot 계약이다. */
 export interface ChildAccessValueSnapshot<Root> extends ValueSnapshot<Root> {
-  childAccess(
-    node: ResolvedNode,
-    options: { readonly sortKeys: boolean },
-  ): ChildAccess;
+  childAccess(node: ResolvedNode, options: { readonly sortKeys: boolean }): ChildAccess;
 }
 
 /** review 3차 재검토 fix(Important-1): `speculativelyExplore`가 반환하는 지연 확정 핸들. */

@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDeterministicVirtualLayout } from "../src/visibleTree/layout.js";
-import { createVisibleTreeProjection } from "../src/visibleTree/projection.js";
-import { valueAdapter } from "../src/valueAdapters/builder.js";
-import type {
-  ProjectedRow,
-  VirtualLayout,
-  VirtualLayoutSource,
-} from "../src/visibleTree/types.js";
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDeterministicVirtualLayout } from '../src/visibleTree/layout.js';
+import { createVisibleTreeProjection } from '../src/visibleTree/projection.js';
+import { valueAdapter } from '../src/valueAdapters/builder.js';
+import type { ProjectedRow, VirtualLayout, VirtualLayoutSource } from '../src/visibleTree/types.js';
 import {
   createIndexedChildFixture,
   createIndexedProjection,
@@ -17,7 +13,7 @@ import {
   logicalIndexOf,
   projectIndexedRows,
   wrapVirtualLayout,
-} from "./support/virtualization.js";
+} from './support/virtualization.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -51,10 +47,7 @@ function createCountingLayoutSource(source: VirtualLayoutSource): {
 }
 
 /** 이전 phase에 없던, 새로 요청된 index만 남긴다. */
-function setDifference(
-  next: readonly number[],
-  previous: readonly number[],
-): readonly number[] {
+function setDifference(next: readonly number[], previous: readonly number[]): readonly number[] {
   const seen = new Set(previous);
   return next.filter((index) => !seen.has(index));
 }
@@ -159,7 +152,7 @@ function createInstrumentedIndexedHarness(options: {
   let resolvedChildrenBaseline = 0;
   const projection = createVisibleTreeProjection(inputs, countingLayout);
   projection.send({
-    type: "viewport",
+    type: 'viewport',
     scrollTop: 0,
     height: inputs.viewportHeight,
   });
@@ -176,9 +169,7 @@ function createInstrumentedIndexedHarness(options: {
       retainedLayoutRows: countingLayout.read().rows.length,
       mountedTreeItems: frame.rows.length,
       pathIdentityDuplicates: countDuplicateIds(frame.rows),
-      diagnosticDuplicates: countDuplicateDiagnostics(
-        fixture.snapshot.drainDiagnostics(),
-      ),
+      diagnosticDuplicates: countDuplicateDiagnostics(fixture.snapshot.drainDiagnostics()),
     });
   };
   return {
@@ -187,19 +178,18 @@ function createInstrumentedIndexedHarness(options: {
     countingLayout,
     resetCounters,
     readCounters,
-    requestedIndices: (): readonly number[] =>
-      countingLayout.read().rows.map((row) => row.index),
+    requestedIndices: (): readonly number[] => countingLayout.read().rows.map((row) => row.index),
   };
 }
 
-describe("visible tree projection", () => {
-  it("mount event와 무관하게 logical order를 유지한다", () => {
+describe('visible tree projection', () => {
+  it('mount event와 무관하게 logical order를 유지한다', () => {
     const projection = createProjectionFor({ a: { b: 1 }, c: 2 });
     const beforeFrame = projection.read();
     const before = beforeFrame.rows.map((row) => row.id.rawId);
 
     projection.send({
-      type: "mounted",
+      type: 'mounted',
       id: projection.read().rows[0]!.id,
       mounted: false,
     });
@@ -208,15 +198,15 @@ describe("visible tree projection", () => {
     expect(projection.read()).toBe(beforeFrame);
   });
 
-  it("offscreen focus는 target이 포함된 frame을 publish한 뒤 actual scroll을 적용한다", () => {
+  it('offscreen focus는 target이 포함된 frame을 publish한 뒤 actual scroll을 적용한다', () => {
     const order: string[] = [];
     const target = 90_000;
     const layout = createDeterministicVirtualLayout({
       estimate: 24,
       effects: {
         apply(effect) {
-          if (effect.type === "set-scroll-top" && effect.value > 0) {
-            order.push("scroll");
+          if (effect.type === 'set-scroll-top' && effect.value > 0) {
+            order.push('scroll');
           }
         },
       },
@@ -229,26 +219,30 @@ describe("visible tree projection", () => {
       const frame = projection.read();
       if (
         frame.rows.some((row) => logicalIndexOf(row.id) === target) &&
-        !order.includes("include")
+        !order.includes('include')
       ) {
-        order.push("include");
+        order.push('include');
       }
     });
 
     projection.send({
-      type: "intent",
-      intent: { type: "focus-path", path: [{ kind: "index", index: target, label: String(target) }], activate: true },
+      type: 'intent',
+      intent: {
+        type: 'focus-path',
+        path: [{ kind: 'index', index: target, label: String(target) }],
+        activate: true,
+      },
     });
 
-    expect(order).toEqual(["include", "scroll"]);
+    expect(order).toEqual(['include', 'scroll']);
     const targetRow = projection.read().rows.find((row) => logicalIndexOf(row.id) === target);
-    if (targetRow === undefined) throw new Error("target row가 publish된 frame에 포함돼야 한다.");
+    if (targetRow === undefined) throw new Error('target row가 publish된 frame에 포함돼야 한다.');
     const beforeMount = projection.read();
-    projection.send({ type: "mounted", id: targetRow.id, mounted: true });
+    projection.send({ type: 'mounted', id: targetRow.id, mounted: true });
     expect(projection.read()).toBe(beforeMount);
   });
 
-  it("viewport, 한 viewport overscan, pin을 중복 없이 합친다", () => {
+  it('viewport, 한 viewport overscan, pin을 중복 없이 합친다', () => {
     const frame = projectIndexedRows({
       count: 100_000,
       height: 480,
@@ -256,51 +250,49 @@ describe("visible tree projection", () => {
       pin: 500,
     });
 
-    expect(new Set(frame.rows.map((row) => itemIdKey(row.id))).size).toBe(
-      frame.rows.length,
-    );
+    expect(new Set(frame.rows.map((row) => itemIdKey(row.id))).size).toBe(frame.rows.length);
     expect(frame.rows.some((row) => logicalIndexOf(row.id) === 500)).toBe(true);
     expect(frame.rows.length).toBeLessThanOrEqual(65);
   });
 
-  it("document와 array-group identity를 logical DFS에 함께 둔다", () => {
+  it('document와 array-group identity를 logical DFS에 함께 둔다', () => {
     const projection = createProjectionFor(
       { list: Array.from({ length: 5 }, (_, index) => index) },
       { groupArraysAfterLength: 2 },
     );
 
     const rows = projection.read().rows;
-    expect(rows.filter((row) => row.id.kind === "array-group")).toHaveLength(3);
+    expect(rows.filter((row) => row.id.kind === 'array-group')).toHaveLength(3);
     expect(rows.map((row) => row.id.kind)).toEqual([
-      "document",
-      "document",
-      "array-group",
-      "array-group",
-      "array-group",
+      'document',
+      'document',
+      'array-group',
+      'array-group',
+      'array-group',
     ]);
   });
 
   it.each([
-    [new Uint32Array(10), "bounded-random"],
-    [new Map([["a", 1]]), "bounded-sequential"],
-    [{ a: 1 }, "eager-fallback"],
-  ] as const)("source 보장에 맞는 weakest grade %s를 보고한다", (value, grade) => {
+    [new Uint32Array(10), 'bounded-random'],
+    [new Map([['a', 1]]), 'bounded-sequential'],
+    [{ a: 1 }, 'eager-fallback'],
+  ] as const)('source 보장에 맞는 weakest grade %s를 보고한다', (value, grade) => {
     expect(createProjectionFor(value).read().performanceGrade).toBe(grade);
   });
 
-  it("sortKeys는 complete catalog 순서와 eager-fallback을 사용한다", () => {
+  it('sortKeys는 complete catalog 순서와 eager-fallback을 사용한다', () => {
     const frame = createProjectionFor({ b: 1, a: 2 }, { sortKeys: true }).read();
 
-    expect(frame.rows.map((row) => row.label)).toEqual(["root", "a", "b"]);
-    expect(frame.performanceGrade).toBe("eager-fallback");
+    expect(frame.rows.map((row) => row.label)).toEqual(['root', 'a', 'b']);
+    expect(frame.performanceGrade).toBe('eager-fallback');
   });
 
-  it("stale measurement는 frame을 변경하지 않는다", () => {
+  it('stale measurement는 frame을 변경하지 않는다', () => {
     const projection = createProjectionFor(new Uint32Array(100));
     const before = projection.read();
 
     projection.send({
-      type: "measure",
+      type: 'measure',
       revision: before.revision - 1,
       rows: [{ id: before.rows[0]!.id, height: 48 }],
     });
@@ -308,13 +300,13 @@ describe("visible tree projection", () => {
     expect(projection.read()).toBe(before);
   });
 
-  it("짧은 row fill 전에 필요한 logical identity를 실제로 resolve한다", () => {
+  it('짧은 row fill 전에 필요한 logical identity를 실제로 resolve한다', () => {
     const projection = createProjectionFor(new Uint32Array(10_000));
     const frame = projection.read();
 
     expect(() =>
       projection.send({
-        type: "measure",
+        type: 'measure',
         revision: frame.revision,
         rows: frame.rows.map(({ id }) => ({ id, height: 1 })),
       }),
@@ -322,42 +314,40 @@ describe("visible tree projection", () => {
     expect(projection.read().rows.length).toBeGreaterThan(64);
   });
 
-  it("100000 indexed End 전에 실제 layout interval identity를 모두 resolve한다", () => {
+  it('100000 indexed End 전에 실제 layout interval identity를 모두 resolve한다', () => {
     const projection = createProjectionFor(new Uint32Array(100_000));
 
     expect(() =>
       projection.send({
-        type: "intent",
-        intent: { type: "move", direction: "end" },
+        type: 'intent',
+        intent: { type: 'move', direction: 'end' },
       }),
     ).not.toThrow();
 
     expect(
-      projection.read().rows.some(
-        (row) => row.active && logicalIndexOf(row.id) === 99_999,
-      ),
+      projection.read().rows.some((row) => row.active && logicalIndexOf(row.id) === 99_999),
     ).toBe(true);
   });
 
   it.each([1, 2, 4])(
-    "%dpx measurement 뒤 viewport 이동도 실제 layout interval을 선행 resolve한다",
+    '%dpx measurement 뒤 viewport 이동도 실제 layout interval을 선행 resolve한다',
     (height) => {
       const projection = createProjectionFor(new Uint32Array(10_000));
       const frame = projection.read();
       projection.send({
-        type: "measure",
+        type: 'measure',
         revision: frame.revision,
         rows: frame.rows.map(({ id }) => ({ id, height })),
       });
 
       expect(() =>
-        projection.send({ type: "viewport", scrollTop: 100, height: 480 }),
+        projection.send({ type: 'viewport', scrollTop: 100, height: 480 }),
       ).not.toThrow();
       expect(projection.read().rows.length).toBeGreaterThan(64);
     },
   );
 
-  it("short-row window를 떠나도 evict된 prefix geometry로 distant viewport를 resolve한다", () => {
+  it('short-row window를 떠나도 evict된 prefix geometry로 distant viewport를 resolve한다', () => {
     const projection = createProjectionFor(new Uint32Array(10_000));
     const measured = new Set<string>();
     let measuredMax = -1;
@@ -374,13 +364,13 @@ describe("visible tree projection", () => {
         }
       }
       projection.send({
-        type: "measure",
+        type: 'measure',
         revision: frame.revision,
         rows: rows.map(({ id }) => ({ id, height: 2 })),
       });
     }
 
-    projection.send({ type: "viewport", scrollTop: 8_000, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 8_000, height: 480 });
 
     const distantIndices = projection
       .read()
@@ -398,7 +388,7 @@ describe("visible tree projection", () => {
     expect(projection.read().rows.length).toBeLessThan(1_200);
   });
 
-  it("distant viewport 진입 뒤 새 window row를 lookahead density와 같은 값으로 재측정해도 publish가 unresolved row를 던지지 않는다", () => {
+  it('distant viewport 진입 뒤 새 window row를 lookahead density와 같은 값으로 재측정해도 publish가 unresolved row를 던지지 않는다', () => {
     const projection = createProjectionFor(new Uint32Array(10_000));
     const measured = new Set<string>();
 
@@ -408,13 +398,13 @@ describe("visible tree projection", () => {
       if (rows.length === 0) break;
       for (const { id } of rows) measured.add(itemIdKey(id));
       projection.send({
-        type: "measure",
+        type: 'measure',
         revision: frame.revision,
         rows: rows.map(({ id }) => ({ id, height: 2 })),
       });
     }
 
-    projection.send({ type: "viewport", scrollTop: 8_000, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 8_000, height: 480 });
 
     // 새 window row는 아직 한 번도 measure()되지 않았지만, layout.ts의 bounded
     // tail-estimate lookahead(compactedPrefix.density)가 이미 정확히 2px로 수렴해
@@ -428,7 +418,7 @@ describe("visible tree projection", () => {
     const distantFrame = projection.read();
     expect(() =>
       projection.send({
-        type: "measure",
+        type: 'measure',
         revision: distantFrame.revision,
         rows: distantFrame.rows.map(({ id }) => ({ id, height: 2 })),
       }),
@@ -440,7 +430,7 @@ describe("visible tree projection", () => {
     expect(projection.read().rows.length).toBeLessThan(1_200);
   });
 
-  it("2px short row를 반복 측정해 window가 확장돼도 publish 전에 모든 planned index를 resolve한다", () => {
+  it('2px short row를 반복 측정해 window가 확장돼도 publish 전에 모든 planned index를 resolve한다', () => {
     const projection = createProjectionFor(new Uint32Array(10_000));
     const measured = new Set<string>();
 
@@ -451,7 +441,7 @@ describe("visible tree projection", () => {
       for (const { id } of rows) measured.add(itemIdKey(id));
       expect(() =>
         projection.send({
-          type: "measure",
+          type: 'measure',
           revision: frame.revision,
           rows: rows.map(({ id }) => ({ id, height: 2 })),
         }),
@@ -459,12 +449,12 @@ describe("visible tree projection", () => {
     }
 
     expect(() =>
-      projection.send({ type: "viewport", scrollTop: 8_000, height: 480 }),
+      projection.send({ type: 'viewport', scrollTop: 8_000, height: 480 }),
     ).not.toThrow();
     expect(projection.read().rows.length).toBeGreaterThan(0);
   });
 
-  it("40 level을 넘는 기본-expanded tree도 pass cap 없이 현재 window를 resolve한다", () => {
+  it('40 level을 넘는 기본-expanded tree도 pass cap 없이 현재 window를 resolve한다', () => {
     let value: unknown = 0;
     for (let depth = 0; depth < 48; depth += 1) value = { child: value };
 
@@ -475,14 +465,14 @@ describe("visible tree projection", () => {
     expect(projection?.read().rows).toHaveLength(40);
   });
 
-  it("distant sequential viewport continuation을 budget timer로 완료한다", () => {
+  it('distant sequential viewport continuation을 budget timer로 완료한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     const unsubscribe = projection.subscribe(() => undefined);
     const settled = projection.read();
 
-    projection.send({ type: "viewport", scrollTop: 120_000, height: 480 });
-    expect(projection.read().busy).toBe("indexing");
+    projection.send({ type: 'viewport', scrollTop: 120_000, height: 480 });
+    expect(projection.read().busy).toBe('indexing');
     expect(projection.read().rows).toBe(settled.rows);
     vi.runAllTimers();
 
@@ -491,18 +481,18 @@ describe("visible tree projection", () => {
     unsubscribe();
   });
 
-  it("pending viewport 중 effective expand no-op가 원래 continuation을 보존한다", () => {
+  it('pending viewport 중 effective expand no-op가 원래 continuation을 보존한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     const unsubscribe = projection.subscribe(() => undefined);
     const revision = projection.read().revision;
     const root = projection.read().rows[0]!;
 
-    projection.send({ type: "viewport", scrollTop: 120_000, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 120_000, height: 480 });
     const busy = projection.read();
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: root.id, expanded: true },
+      type: 'intent',
+      intent: { type: 'expand', id: root.id, expanded: true },
     });
 
     expect(projection.read()).toBe(busy);
@@ -513,7 +503,7 @@ describe("visible tree projection", () => {
     unsubscribe();
   });
 
-  it("pending viewport 중 actual collapse가 기존 work를 supersede하고 한 번 적용된다", () => {
+  it('pending viewport 중 actual collapse가 기존 work를 supersede하고 한 번 적용된다', () => {
     vi.useFakeTimers();
     const compactLayout = wrapVirtualLayout(
       createDeterministicVirtualLayout({ estimate: 24 }),
@@ -522,9 +512,7 @@ describe("visible tree projection", () => {
         plan.indices.some((index) => index >= 1_000)
           ? Object.freeze({
               ...plan,
-              indices: Object.freeze(
-                plan.indices.filter((index) => index >= 1_000),
-              ),
+              indices: Object.freeze(plan.indices.filter((index) => index >= 1_000)),
             })
           : plan,
     );
@@ -533,36 +521,36 @@ describe("visible tree projection", () => {
     const revision = projection.read().revision;
     const root = projection.read().rows[0]!;
 
-    projection.send({ type: "viewport", scrollTop: 120_000, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 120_000, height: 480 });
     vi.advanceTimersToNextTimer();
-    expect(projection.read().busy).toBe("indexing");
+    expect(projection.read().busy).toBe('indexing');
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: root.id, expanded: false },
+      type: 'intent',
+      intent: { type: 'expand', id: root.id, expanded: false },
     });
     vi.runAllTimers();
 
     expect(projection.read().busy).toBe(false);
     expect(projection.read().revision).toBe(revision + 1);
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
     vi.runAllTimers();
     expect(projection.read().rows[0]?.expanded).toBe(false);
     unsubscribe();
   });
 
-  it("pending viewport 중 stale expand no-op가 원래 continuation을 보존한다", () => {
+  it('pending viewport 중 stale expand no-op가 원래 continuation을 보존한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     const unsubscribe = projection.subscribe(() => undefined);
     const revision = projection.read().revision;
 
-    projection.send({ type: "viewport", scrollTop: 120_000, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 120_000, height: 480 });
     const busy = projection.read();
     projection.send({
-      type: "intent",
+      type: 'intent',
       intent: {
-        type: "expand",
-        id: { kind: "document", rawId: "document:stale" },
+        type: 'expand',
+        id: { kind: 'document', rawId: 'document:stale' },
         expanded: false,
       },
     });
@@ -575,12 +563,12 @@ describe("visible tree projection", () => {
     unsubscribe();
   });
 
-  it("pending source replacement 중 이전 input의 expand가 새 work를 취소하지 않는다", () => {
+  it('pending source replacement 중 이전 input의 expand가 새 work를 취소하지 않는다', () => {
     vi.useFakeTimers();
     const projection = createProjectionFor({ old: { leaf: 1 } });
     const unsubscribe = projection.subscribe(() => undefined);
     const settled = projection.read();
-    const oldExpandable = settled.rows.find((row) => row.label === "old")!;
+    const oldExpandable = settled.rows.find((row) => row.label === 'old')!;
     const replacement = new Map<number, number>();
     for (let index = 0; index < 600; index += 1) {
       replacement.set(index, index);
@@ -589,18 +577,18 @@ describe("visible tree projection", () => {
       height: 12_000,
     });
 
-    projection.send({ type: "replace-inputs", inputs: replacementInputs });
+    projection.send({ type: 'replace-inputs', inputs: replacementInputs });
     const busy = projection.read();
-    expect(busy.busy).toBe("indexing");
+    expect(busy.busy).toBe('indexing');
     expect(busy.rows).toBe(settled.rows);
     expect(busy.revision).toBe(settled.revision + 1);
-    projection.send({ type: "viewport", scrollTop: 0, height: 12_000 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 12_000 });
     const scheduledTimerCount = vi.getTimerCount();
     expect(scheduledTimerCount).toBe(1);
 
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: oldExpandable.id, expanded: false },
+      type: 'intent',
+      intent: { type: 'expand', id: oldExpandable.id, expanded: false },
     });
 
     expect(projection.read()).toBe(busy);
@@ -608,14 +596,12 @@ describe("visible tree projection", () => {
     vi.runAllTimers();
     expect(projection.read().busy).toBe(false);
     expect(projection.read().revision).toBe(busy.revision);
-    expect(projection.read().performanceGrade).toBe("bounded-sequential");
-    expect(projection.read().rows.some((row) => row.label === "old")).toBe(
-      false,
-    );
+    expect(projection.read().performanceGrade).toBe('bounded-sequential');
+    expect(projection.read().rows.some((row) => row.label === 'old')).toBe(false);
     unsubscribe();
   });
 
-  it("pending source replacement 중 같은 ItemId의 이전 root collapse를 거부한다", () => {
+  it('pending source replacement 중 같은 ItemId의 이전 root collapse를 거부한다', () => {
     vi.useFakeTimers();
     const projection = createProjectionFor({ old: 1 });
     const unsubscribe = projection.subscribe(() => undefined);
@@ -630,18 +616,18 @@ describe("visible tree projection", () => {
     });
 
     expect(oldRoot.expanded).toBe(true);
-    projection.send({ type: "replace-inputs", inputs: replacementInputs });
+    projection.send({ type: 'replace-inputs', inputs: replacementInputs });
     const busy = projection.read();
-    expect(busy.busy).toBe("indexing");
+    expect(busy.busy).toBe('indexing');
     expect(busy.rows).toBe(settled.rows);
     expect(busy.revision).toBe(settled.revision + 1);
-    projection.send({ type: "viewport", scrollTop: 0, height: 12_000 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 12_000 });
     const scheduledTimerCount = vi.getTimerCount();
     expect(scheduledTimerCount).toBe(1);
 
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: oldRoot.id, expanded: false },
+      type: 'intent',
+      intent: { type: 'expand', id: oldRoot.id, expanded: false },
     });
 
     expect(projection.read()).toBe(busy);
@@ -650,23 +636,22 @@ describe("visible tree projection", () => {
     const completed = projection.read();
     expect(completed.busy).toBe(false);
     expect(completed.revision).toBe(busy.revision);
-    expect(completed.performanceGrade).toBe("bounded-sequential");
+    expect(completed.performanceGrade).toBe('bounded-sequential');
     expect(completed.rows[0]?.id).toEqual(oldRoot.id);
     expect(completed.rows[0]?.expanded).toBe(true);
     expect(completed.rows.length).toBeGreaterThan(settled.rows.length);
     unsubscribe();
   });
 
-  it("pending source replacement 중 colliding ItemId의 이전 measurement를 거부한다", () => {
+  it('pending source replacement 중 colliding ItemId의 이전 measurement를 거부한다', () => {
     vi.useFakeTimers();
     const calls: string[] = [];
-    const layout = wrapVirtualLayout(
-      createDeterministicVirtualLayout({ estimate: 24 }),
-      (entry) => calls.push(entry),
+    const layout = wrapVirtualLayout(createDeterministicVirtualLayout({ estimate: 24 }), (entry) =>
+      calls.push(entry),
     );
     const initialInputs = createProjectionInputs({ old: 1 });
     const projection = createVisibleTreeProjection(initialInputs, layout);
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
     const unsubscribe = projection.subscribe(() => undefined);
     const settled = projection.read();
     const oldRoot = settled.rows[0]!;
@@ -678,15 +663,15 @@ describe("visible tree projection", () => {
       height: 12_000,
     });
 
-    projection.send({ type: "replace-inputs", inputs: replacementInputs });
+    projection.send({ type: 'replace-inputs', inputs: replacementInputs });
     const busy = projection.read();
-    projection.send({ type: "viewport", scrollTop: 0, height: 12_000 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 12_000 });
     const scheduledTimerCount = vi.getTimerCount();
     expect(scheduledTimerCount).toBe(1);
     calls.length = 0;
 
     projection.send({
-      type: "measure",
+      type: 'measure',
       revision: busy.revision,
       rows: [{ id: oldRoot.id, height: 60 }],
     });
@@ -698,16 +683,14 @@ describe("visible tree projection", () => {
     vi.runAllTimers();
     expect(projection.read().busy).toBe(false);
     expect(projection.read().revision).toBe(busy.revision);
-    expect(projection.read().performanceGrade).toBe("bounded-sequential");
-    expect(projection.read().rows.some((row) => row.label === "old")).toBe(
-      false,
-    );
+    expect(projection.read().performanceGrade).toBe('bounded-sequential');
+    expect(projection.read().rows.some((row) => row.label === 'old')).toBe(false);
     unsubscribe();
   });
 
   it.each([
     [
-      "detached",
+      'detached',
       () => {
         const value = new ArrayBuffer(4_096);
         return {
@@ -717,7 +700,7 @@ describe("visible tree projection", () => {
       },
     ],
     [
-      "resized",
+      'resized',
       () => {
         const ResizableArrayBuffer = ArrayBuffer as unknown as new (
           byteLength: number,
@@ -730,7 +713,7 @@ describe("visible tree projection", () => {
       },
     ],
   ] as const)(
-    "%s indexed source의 offscreen End 실패를 Invalid frame으로 종료한다",
+    '%s indexed source의 offscreen End 실패를 Invalid frame으로 종료한다',
     (_label, createCase) => {
       vi.useFakeTimers();
       const { value, invalidate } = createCase();
@@ -739,13 +722,13 @@ describe("visible tree projection", () => {
         inputs,
         createDeterministicVirtualLayout({ estimate: 24 }),
       );
-      projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+      projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
       const unsubscribe = projection.subscribe(() => undefined);
       invalidate();
 
       projection.send({
-        type: "intent",
-        intent: { type: "move", direction: "end" },
+        type: 'intent',
+        intent: { type: 'move', direction: 'end' },
       });
 
       try {
@@ -754,15 +737,15 @@ describe("visible tree projection", () => {
         expect(vi.getTimerCount()).toBe(0);
         expect(completed.rows).toHaveLength(1);
         const root = completed.rows[0];
-        if (root?.kind !== "document") {
-          throw new Error("terminal frame root가 document row여야 한다.");
+        if (root?.kind !== 'document') {
+          throw new Error('terminal frame root가 document row여야 한다.');
         }
-        expect(root.node.documentKind).toBe("invalid");
+        expect(root.node.documentKind).toBe('invalid');
         expect(inputs.snapshot.drainDiagnostics()).toEqual([
           expect.objectContaining({
             path: [],
-            phase: "children",
-            code: "UNREADABLE_VALUE",
+            phase: 'children',
+            code: 'UNREADABLE_VALUE',
           }),
         ]);
         vi.runAllTimers();
@@ -773,11 +756,10 @@ describe("visible tree projection", () => {
     },
   );
 
-  it("명시적 VirtualLayout wrapper가 batch plan 뒤 mutation을 같은 순서로 실행한다", () => {
+  it('명시적 VirtualLayout wrapper가 batch plan 뒤 mutation을 같은 순서로 실행한다', () => {
     const calls: string[] = [];
-    const layout = wrapVirtualLayout(
-      createDeterministicVirtualLayout({ estimate: 24 }),
-      (entry) => calls.push(entry),
+    const layout = wrapVirtualLayout(createDeterministicVirtualLayout({ estimate: 24 }), (entry) =>
+      calls.push(entry),
     );
 
     let projection: ReturnType<typeof createVisibleTreeProjection> | undefined;
@@ -789,13 +771,13 @@ describe("visible tree projection", () => {
     }).not.toThrow();
     expect(projection?.read().rows.length).toBeGreaterThan(0);
     expect(calls.slice(-3)).toEqual([
-      "plan:batch:replace-source,set-viewport",
-      "mutation:replace-source",
-      "mutation:set-viewport",
+      'plan:batch:replace-source,set-viewport',
+      'mutation:replace-source',
+      'mutation:set-viewport',
     ]);
   });
 
-  it("construction과 read는 pending sequential work에도 timer를 만들지 않는다", () => {
+  it('construction과 read는 pending sequential work에도 timer를 만들지 않는다', () => {
     vi.useFakeTimers();
     const value = new Map<number, number>();
     for (let index = 0; index < 10_000; index += 1) value.set(index, index);
@@ -804,33 +786,30 @@ describe("visible tree projection", () => {
       createDeterministicVirtualLayout({ estimate: 24 }),
     );
 
-    expect(projection.read().busy).toBe("indexing");
+    expect(projection.read().busy).toBe('indexing');
     expect(vi.getTimerCount()).toBe(0);
     projection.read();
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it.each([
-    [true, ["root"]],
-    [false, ["root", "child", "leaf"]],
-  ] as const)(
-    "shouldCollapse=%s는 legacy expansion 의미를 유지한다",
-    (shouldCollapse, labels) => {
-      const projection = createProjectionFor(
-        { child: { leaf: 1 } },
-        { shouldCollapse: () => shouldCollapse },
-      );
+    [true, ['root']],
+    [false, ['root', 'child', 'leaf']],
+  ] as const)('shouldCollapse=%s는 legacy expansion 의미를 유지한다', (shouldCollapse, labels) => {
+    const projection = createProjectionFor(
+      { child: { leaf: 1 } },
+      { shouldCollapse: () => shouldCollapse },
+    );
 
-      expect(projection.read().rows.map((row) => row.label)).toEqual(labels);
-    },
-  );
+    expect(projection.read().rows.map((row) => row.label)).toEqual(labels);
+  });
 
-  it("consumer-adapted Array도 shouldCollapse type을 array로 전달한다", () => {
+  it('consumer-adapted Array도 shouldCollapse type을 array로 전달한다', () => {
     const observedTypes: string[] = [];
-    const consumerArray = valueAdapter("consumer-array")
+    const consumerArray = valueAdapter('consumer-array')
       .when(Array.isArray)
       .collection(
-        () => ({ kind: "consumer-array", typeLabel: "Array", summary: "array" }),
+        () => ({ kind: 'consumer-array', typeLabel: 'Array', summary: 'array' }),
         (value, child) => value.map((item, index) => child.index(index, item)),
       )
       .build();
@@ -844,59 +823,57 @@ describe("visible tree projection", () => {
     });
 
     expect(observedTypes.length).toBeGreaterThan(0);
-    expect(new Set(observedTypes)).toEqual(new Set(["array"]));
+    expect(new Set(observedTypes)).toEqual(new Set(['array']));
   });
 
-  it("effective expansion과 stale ID expand는 frame identity를 바꾸지 않는다", () => {
+  it('effective expansion과 stale ID expand는 frame identity를 바꾸지 않는다', () => {
     const projection = createProjectionFor({ child: 1 });
     const frame = projection.read();
     const root = frame.rows[0]!;
 
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: root.id, expanded: true },
+      type: 'intent',
+      intent: { type: 'expand', id: root.id, expanded: true },
     });
     expect(projection.read()).toBe(frame);
 
     projection.send({
-      type: "intent",
+      type: 'intent',
       intent: {
-        type: "expand",
-        id: { kind: "document", rawId: "document:stale" },
+        type: 'expand',
+        id: { kind: 'document', rawId: 'document:stale' },
         expanded: false,
       },
     });
     expect(projection.read()).toBe(frame);
   });
 
-  it("non-flat offscreen deep transaction path를 budget locate해 pin한다", () => {
+  it('non-flat offscreen deep transaction path를 budget locate해 pin한다', () => {
     const value = Object.fromEntries(
       Array.from({ length: 100 }, (_, index) => [`before-${index}`, index]),
     ) as Record<string, unknown>;
     value.target = { deep: 1 };
     const path = [
-      { kind: "property" as const, key: "target", label: "target" },
-      { kind: "property" as const, key: "deep", label: "deep" },
+      { kind: 'property' as const, key: 'target', label: 'target' },
+      { kind: 'property' as const, key: 'deep', label: 'deep' },
     ];
     const projection = createProjectionFor(value, {
       transaction: {
-        status: "rejected",
+        status: 'rejected',
         generation: 1,
-        kind: "replace",
-        origin: "form",
+        kind: 'replace',
+        origin: 'form',
         path,
-        pathKey: "target/deep",
+        pathKey: 'target/deep',
       },
     });
 
     expect(
-      projection.read().rows.some(
-        (row) => row.kind === "document" && row.path.length === 2,
-      ),
+      projection.read().rows.some((row) => row.kind === 'document' && row.path.length === 2),
     ).toBe(true);
   });
 
-  it("restart 뒤에도 이미 발견한 open eager descendant의 weakest grade를 보존한다", () => {
+  it('restart 뒤에도 이미 발견한 open eager descendant의 weakest grade를 보존한다', () => {
     vi.useFakeTimers();
     const value = new Map<number, unknown>();
     for (let index = 0; index < 600; index += 1) {
@@ -905,18 +882,18 @@ describe("visible tree projection", () => {
     const projection = createProjectionFor(value);
     const unsubscribe = projection.subscribe(() => undefined);
 
-    projection.send({ type: "viewport", scrollTop: 7_200, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 7_200, height: 480 });
     vi.runAllTimers();
-    expect(projection.read().performanceGrade).toBe("eager-fallback");
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    expect(projection.read().performanceGrade).toBe('eager-fallback');
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
     vi.runAllTimers();
 
-    expect(projection.read().performanceGrade).toBe("eager-fallback");
+    expect(projection.read().performanceGrade).toBe('eager-fallback');
     unsubscribe();
   });
 
   it.each([-1_000_000, Number.NaN, Number.POSITIVE_INFINITY])(
-    "invalid measurement %s는 scratch resolution 전에 무시한다",
+    'invalid measurement %s는 scratch resolution 전에 무시한다',
     (height) => {
       const fixture = createIndexedChildFixture(new Uint32Array(10_000));
       try {
@@ -931,7 +908,7 @@ describe("visible tree projection", () => {
         const reads = fixture.readCount();
 
         projection.send({
-          type: "measure",
+          type: 'measure',
           revision: frame.revision,
           rows: frame.rows.map(({ id }) => ({ id, height })),
         });
@@ -944,17 +921,17 @@ describe("visible tree projection", () => {
     },
   );
 
-  it("replace-inputs 뒤 stale continuation은 새 frame을 덮어쓰지 않는다", () => {
+  it('replace-inputs 뒤 stale continuation은 새 frame을 덮어쓰지 않는다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "end" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'end' },
     });
     const staleRevision = projection.read().revision;
 
     projection.send({
-      type: "replace-inputs",
+      type: 'replace-inputs',
       inputs: createProjectionInputs({ replacement: true }),
     });
     const replacement = projection.read();
@@ -964,16 +941,16 @@ describe("visible tree projection", () => {
     expect(projection.read()).toBe(replacement);
   });
 
-  it("sequential End를 budget continuation으로 완료한 뒤 logical target을 active로 만든다", () => {
+  it('sequential End를 budget continuation으로 완료한 뒤 logical target을 active로 만든다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(600);
     const unsubscribe = projection.subscribe(() => undefined);
 
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "end" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'end' },
     });
-    expect(projection.read().busy).toBe("seeking");
+    expect(projection.read().busy).toBe('seeking');
     vi.runAllTimers();
 
     expect(projection.read().busy).toBe(false);
@@ -982,15 +959,15 @@ describe("visible tree projection", () => {
     unsubscribe();
   });
 
-  it("last unsubscribe 뒤 stale continuation은 frame을 publish하지 않는다", () => {
+  it('last unsubscribe 뒤 stale continuation은 frame을 publish하지 않는다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     const listener = vi.fn();
     const unsubscribe = projection.subscribe(listener);
     const settledFrame = projection.read();
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "end" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'end' },
     });
     const busyFrame = projection.read();
     expect(busyFrame.rows).toBe(settledFrame.rows);
@@ -1003,67 +980,65 @@ describe("visible tree projection", () => {
     expect(projection.read()).toBe(busyFrame);
   });
 
-  it("동일 viewport event에는 immutable frame identity를 재사용한다", () => {
+  it('동일 viewport event에는 immutable frame identity를 재사용한다', () => {
     const inputs = createProjectionInputs({ a: 1 });
     const projection = createVisibleTreeProjection(
       inputs,
       createDeterministicVirtualLayout({ estimate: 24 }),
     );
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
     const before = projection.read();
 
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
 
     expect(projection.read()).toBe(before);
-    projection.send({ type: "replace-inputs", inputs });
+    projection.send({ type: 'replace-inputs', inputs });
     expect(projection.read()).toBe(before);
     expect(Object.isFrozen(before)).toBe(true);
     expect(Object.isFrozen(before.rows)).toBe(true);
     expect(before.rows.every(Object.isFrozen)).toBe(true);
   });
 
-  it("동일 snapshot의 입력 교체는 active와 expansion을 보존한다", () => {
+  it('동일 snapshot의 입력 교체는 active와 expansion을 보존한다', () => {
     const inputs = createProjectionInputs({ branch: { leaf: 1 }, sibling: 2 });
     const projection = createVisibleTreeProjection(
       inputs,
       createDeterministicVirtualLayout({ estimate: 24 }),
     );
-    projection.send({ type: "viewport", scrollTop: 0, height: 480 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 480 });
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "down" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'down' },
     });
-    const branch = projection.read().rows.find((row) => row.label === "branch")!;
+    const branch = projection.read().rows.find((row) => row.label === 'branch')!;
     projection.send({
-      type: "intent",
-      intent: { type: "expand", id: branch.id, expanded: false },
+      type: 'intent',
+      intent: { type: 'expand', id: branch.id, expanded: false },
     });
 
     projection.send({
-      type: "replace-inputs",
+      type: 'replace-inputs',
       inputs: createProjectionInputs(null, {
         snapshot: inputs.snapshot,
         transaction: {
-          status: "pending",
+          status: 'pending',
           generation: 1,
-          kind: "replace",
-          origin: "form",
-          path: Object.freeze([
-            { kind: "property", key: "branch", label: "branch" },
-          ]),
-          pathKey: "property:branch",
+          kind: 'replace',
+          origin: 'form',
+          path: Object.freeze([{ kind: 'property', key: 'branch', label: 'branch' }]),
+          pathKey: 'property:branch',
           expectedNextRoot: inputs.snapshot.rootValue,
         },
       }),
     });
 
-    const after = projection.read().rows.find((row) => row.label === "branch")!;
+    const after = projection.read().rows.find((row) => row.label === 'branch')!;
     expect(after.active).toBe(true);
     expect(after.expanded).toBe(false);
   });
 
-  describe("가상 트리 성능 gate", () => {
-    it("100,000-row indexed fixture 초기 렌더는 child read/layout row read/retained row/mounted 후보를 64 이하로 제한한다", () => {
+  describe('가상 트리 성능 gate', () => {
+    it('100,000-row indexed fixture 초기 렌더는 child read/layout row read/retained row/mounted 후보를 64 이하로 제한한다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         const initial = harness.readCounters();
@@ -1079,7 +1054,7 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("row array/cache는 100,000 rowCount에 비례해 커지지 않는다", () => {
+    it('row array/cache는 100,000 rowCount에 비례해 커지지 않는다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         harness.readCounters();
@@ -1091,14 +1066,14 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("전진 steady scroll은 새로 window에 진입한 index만 layout에서 다시 resolve한다", () => {
+    it('전진 steady scroll은 새로 window에 진입한 index만 layout에서 다시 resolve한다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         harness.readCounters();
         const before = harness.requestedIndices();
         harness.resetCounters();
 
-        harness.projection.send({ type: "viewport", scrollTop: 240, height: 480 });
+        harness.projection.send({ type: 'viewport', scrollTop: 240, height: 480 });
 
         const after = harness.requestedIndices();
         const counters = harness.readCounters();
@@ -1113,15 +1088,15 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("가까운 backward scroll은 여전히 retained 상태인 index를 다시 resolve하지 않는다", () => {
+    it('가까운 backward scroll은 여전히 retained 상태인 index를 다시 resolve하지 않는다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         harness.readCounters();
-        harness.projection.send({ type: "viewport", scrollTop: 240, height: 480 });
+        harness.projection.send({ type: 'viewport', scrollTop: 240, height: 480 });
         const before = harness.requestedIndices();
         harness.resetCounters();
 
-        harness.projection.send({ type: "viewport", scrollTop: 120, height: 480 });
+        harness.projection.send({ type: 'viewport', scrollTop: 120, height: 480 });
 
         const after = harness.requestedIndices();
         const expectedNewIndices = setDifference(after, before);
@@ -1133,14 +1108,14 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("동일 viewport를 반복 전송해도 layout read와 child read를 중복하지 않는다", () => {
+    it('동일 viewport를 반복 전송해도 layout read와 child read를 중복하지 않는다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         harness.readCounters();
-        harness.projection.send({ type: "viewport", scrollTop: 240, height: 480 });
+        harness.projection.send({ type: 'viewport', scrollTop: 240, height: 480 });
         harness.resetCounters();
 
-        harness.projection.send({ type: "viewport", scrollTop: 240, height: 480 });
+        harness.projection.send({ type: 'viewport', scrollTop: 240, height: 480 });
 
         const repeated = harness.readCounters();
         expect(harness.countingLayout.rowAtReads()).toEqual([]);
@@ -1152,15 +1127,15 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("offscreen navigation은 path identity와 diagnostics를 중복하지 않고 64 이하 window로 도착한다", () => {
+    it('offscreen navigation은 path identity와 diagnostics를 중복하지 않고 64 이하 window로 도착한다', () => {
       const harness = createInstrumentedIndexedHarness({ count: 100_000 });
       try {
         harness.readCounters();
         harness.resetCounters();
 
         harness.projection.send({
-          type: "intent",
-          intent: { type: "move", direction: "end" },
+          type: 'intent',
+          intent: { type: 'move', direction: 'end' },
         });
 
         const navigation = harness.readCounters();
@@ -1178,7 +1153,7 @@ describe("visible tree projection", () => {
       }
     });
 
-    it("pinned row가 있는 초기 렌더는 64 + pin count 이하로 제한된다", () => {
+    it('pinned row가 있는 초기 렌더는 64 + pin count 이하로 제한된다', () => {
       const fixture = createIndexedChildFixture(new Uint32Array(100_000));
       try {
         const countingLayout = createCountingVirtualLayout(
@@ -1190,11 +1165,11 @@ describe("visible tree projection", () => {
           snapshot: fixture.snapshot,
           height: 480,
           transaction: {
-            status: "pending",
+            status: 'pending',
             generation: 1,
-            kind: "replace",
-            origin: "form",
-            path: [{ kind: "index", index: pinIndex, label: String(pinIndex) }],
+            kind: 'replace',
+            origin: 'form',
+            path: [{ kind: 'index', index: pinIndex, label: String(pinIndex) }],
             pathKey: `index:${pinIndex}`,
             expectedNextRoot: fixture.snapshot.rootValue,
           },
@@ -1208,29 +1183,27 @@ describe("visible tree projection", () => {
         expect(countingLayout.read().rows.length).toBeLessThanOrEqual(64 + pinCount);
         expect(frame.rows.length).toBeLessThanOrEqual(64 + pinCount);
         expect(countDuplicateIds(frame.rows)).toBe(0);
-        expect(frame.rows.some((row) => logicalIndexOf(row.id) === pinIndex)).toBe(
-          true,
-        );
+        expect(frame.rows.some((row) => logicalIndexOf(row.id) === pinIndex)).toBe(true);
       } finally {
         fixture.restore();
       }
     });
   });
 
-  describe("review 통합 리뷰 correction", () => {
+  describe('review 통합 리뷰 correction', () => {
     /**
      * indexed logical cache(`LOGICAL_CACHE_LIMIT` 256)를 확실히 넘기도록 window를
      * 앞으로 민다. 480px viewport / 24px row 기준 한 step은 20행이다.
      */
     function scrollPastLogicalCacheLimit(projection: {
       send: (event: {
-        readonly type: "viewport";
+        readonly type: 'viewport';
         readonly scrollTop: number;
         readonly height: number;
       }) => void;
     }): void {
       for (let step = 1; step <= 25; step += 1) {
-        projection.send({ type: "viewport", scrollTop: step * 480, height: 480 });
+        projection.send({ type: 'viewport', scrollTop: step * 480, height: 480 });
         vi.advanceTimersByTime(1);
       }
     }
@@ -1240,7 +1213,7 @@ describe("visible tree projection", () => {
       for (let tick = 0; tick < ticks; tick += 1) vi.advanceTimersToNextTimer();
     }
 
-    it("logical cache 한도를 넘긴 indexed scroll 뒤에도 Home 이동을 완료한다", () => {
+    it('logical cache 한도를 넘긴 indexed scroll 뒤에도 Home 이동을 완료한다', () => {
       vi.useFakeTimers();
       const projection = createIndexedProjection(100_000);
       const unsubscribe = projection.subscribe(() => undefined);
@@ -1248,49 +1221,45 @@ describe("visible tree projection", () => {
       expect(projection.read().busy).toBe(false);
 
       projection.send({
-        type: "intent",
-        intent: { type: "move", direction: "home" },
+        type: 'intent',
+        intent: { type: 'move', direction: 'home' },
       });
       advanceBoundedTimers();
 
       expect(projection.read().busy).toBe(false);
       expect(vi.getTimerCount()).toBe(0);
-      expect(
-        projection.read().rows.some((row) => row.active && row.depth === 0),
-      ).toBe(true);
+      expect(projection.read().rows.some((row) => row.active && row.depth === 0)).toBe(true);
       unsubscribe();
     });
 
-    it("logical cache 한도를 넘긴 indexed scroll 뒤에도 root focus-path 이동을 완료한다", () => {
+    it('logical cache 한도를 넘긴 indexed scroll 뒤에도 root focus-path 이동을 완료한다', () => {
       vi.useFakeTimers();
       const projection = createIndexedProjection(100_000);
       const unsubscribe = projection.subscribe(() => undefined);
       scrollPastLogicalCacheLimit(projection);
 
       projection.send({
-        type: "intent",
-        intent: { type: "focus-path", path: [], activate: false },
+        type: 'intent',
+        intent: { type: 'focus-path', path: [], activate: false },
       });
       advanceBoundedTimers();
 
       expect(projection.read().busy).toBe(false);
       expect(vi.getTimerCount()).toBe(0);
-      expect(
-        projection.read().rows.some((row) => row.active && row.depth === 0),
-      ).toBe(true);
+      expect(projection.read().rows.some((row) => row.active && row.depth === 0)).toBe(true);
       unsubscribe();
     });
 
-    it("logical cache 한도를 넘긴 indexed scroll 뒤에도 root pin을 완료한다", () => {
+    it('logical cache 한도를 넘긴 indexed scroll 뒤에도 root pin을 완료한다', () => {
       vi.useFakeTimers();
       const projection = createIndexedProjection(100_000);
       const unsubscribe = projection.subscribe(() => undefined);
       scrollPastLogicalCacheLimit(projection);
 
       projection.send({
-        type: "pin",
-        id: { kind: "document", rawId: "document:" },
-        reason: "form",
+        type: 'pin',
+        id: { kind: 'document', rawId: 'document:' },
+        reason: 'form',
         pinned: true,
       });
       advanceBoundedTimers();
@@ -1301,7 +1270,7 @@ describe("visible tree projection", () => {
       unsubscribe();
     });
 
-    it("short-row distant window에서 이미 적용된 pin을 재선언해도(commitLayout no-op) publish가 unresolved row를 던지지 않는다", () => {
+    it('short-row distant window에서 이미 적용된 pin을 재선언해도(commitLayout no-op) publish가 unresolved row를 던지지 않는다', () => {
       // scrollPastLogicalCacheLimit(24px 균일 row, 480px viewport)의 각 창은 수십
       // 행뿐이라 이 재현에는 window 자체가 너무 작다 — LOGICAL_CACHE_LIMIT(256)을
       // 실제로 넘는 단일 창을 만들려면(짧은 row + distant viewport 조합, 위
@@ -1315,12 +1284,12 @@ describe("visible tree projection", () => {
         if (rows.length === 0) break;
         for (const { id } of rows) measured.add(itemIdKey(id));
         projection.send({
-          type: "measure",
+          type: 'measure',
           revision: frame.revision,
           rows: rows.map(({ id }) => ({ id, height: 2 })),
         });
       }
-      projection.send({ type: "viewport", scrollTop: 8_000, height: 480 });
+      projection.send({ type: 'viewport', scrollTop: 8_000, height: 480 });
       expect(projection.read().rows.length).toBeGreaterThanOrEqual(700);
 
       // pin 대상은 반드시 현재 window 안의(=evict된 compactedPrefix.end 이후) row여야
@@ -1330,9 +1299,9 @@ describe("visible tree projection", () => {
       // window 자체가 훨씬 작아진다 — 그러면 이 테스트가 재현하려는 "큰 window +
       // no-op pin" 조건 자체가 깨진다.
       const pinEvent = {
-        type: "pin" as const,
+        type: 'pin' as const,
         id: projection.read().rows[0]!.id,
-        reason: "form" as const,
+        reason: 'form' as const,
         pinned: true,
       };
       projection.send(pinEvent);
@@ -1347,7 +1316,7 @@ describe("visible tree projection", () => {
       expect(projection.read().rows.length).toBeGreaterThanOrEqual(700);
     });
 
-    it("마지막 unsubscribe 뒤 재구독은 미완료 initialize work를 재개한다", () => {
+    it('마지막 unsubscribe 뒤 재구독은 미완료 initialize work를 재개한다', () => {
       vi.useFakeTimers();
       const value = new Map<number, number>();
       for (let index = 0; index < 10_000; index += 1) value.set(index, index);
@@ -1356,13 +1325,13 @@ describe("visible tree projection", () => {
         inputs,
         createDeterministicVirtualLayout({ estimate: 24 }),
       );
-      expect(projection.read().busy).toBe("indexing");
+      expect(projection.read().busy).toBe('indexing');
       expect(projection.read().rows).toHaveLength(0);
 
       // React StrictMode의 subscribe → unsubscribe → subscribe.
       projection.subscribe(() => undefined)();
       const unsubscribe = projection.subscribe(() => undefined);
-      projection.send({ type: "viewport", scrollTop: 0, height: 120_000 });
+      projection.send({ type: 'viewport', scrollTop: 0, height: 120_000 });
       vi.runAllTimers();
 
       expect(projection.read().busy).toBe(false);

@@ -102,13 +102,7 @@ export function useTreeItemRegistration(
   useEffect(() => {
     const survivingAncestorBeforeRegister = model.getParent(itemId);
     const activeBeforeRegister = model.getActiveItem();
-    const restoredActive = registerTreeItem(
-      model,
-      itemId,
-      parentItemId,
-      siblingIndex,
-      label,
-    );
+    const restoredActive = registerTreeItem(model, itemId, parentItemId, siblingIndex, label);
     if (restoredActive) {
       focusRecovery.restoreDisplacedItem(
         itemId,

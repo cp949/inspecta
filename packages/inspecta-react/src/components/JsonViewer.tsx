@@ -10,21 +10,17 @@ import {
   useSyncExternalStore,
   type FocusEvent as ReactFocusEvent,
   type ForwardedRef,
-} from "react";
-import Theme from "../themes/getStyle.js";
-import { formatDocumentPath } from "../context/nodeAttributes.js";
-import { useDocumentActions } from "../context/JsonViewProviders.js";
-import { createTreeInteractionModel } from "../interaction/treeInteractionModel.js";
-import type {
-  InspectaAppearanceProps,
-  InspectaHandle,
-  VirtualizationOptions,
-} from "../types.js";
-import { createDeterministicVirtualLayout } from "../visibleTree/layout.js";
+} from 'react';
+import Theme from '../themes/getStyle.js';
+import { formatDocumentPath } from '../context/nodeAttributes.js';
+import { useDocumentActions } from '../context/JsonViewProviders.js';
+import { createTreeInteractionModel } from '../interaction/treeInteractionModel.js';
+import type { InspectaAppearanceProps, InspectaHandle, VirtualizationOptions } from '../types.js';
+import { createDeterministicVirtualLayout } from '../visibleTree/layout.js';
 import {
   createVisibleTreeProjection,
   hasSameVisibleTreeLogicalShape,
-} from "../visibleTree/projection.js";
+} from '../visibleTree/projection.js';
 import type {
   ChildAccessContinuation,
   FocusRequest,
@@ -34,24 +30,24 @@ import type {
   TreeIntent,
   VirtualLayoutEffect,
   VisibleTreeProjection,
-} from "../visibleTree/types.js";
-import { documentPathSegmentIdentityKey } from "../valueAdapters/documentPath.js";
+} from '../visibleTree/types.js';
+import { documentPathSegmentIdentityKey } from '../valueAdapters/documentPath.js';
 import type {
   ResolvedChild,
   ResolvedNode,
   SpeculativeExploration,
   ValueSnapshot,
-} from "../valueAdapters/internalTypes.js";
-import type { DocumentPath } from "../valueAdapters/types.js";
+} from '../valueAdapters/internalTypes.js';
+import type { DocumentPath } from '../valueAdapters/types.js';
 import DocumentNode, {
   getEnabledActionButtons,
   isReference,
   ProjectedDocumentRow,
   toTerminalTransactionStatus,
   type ProjectedRowElementTarget,
-} from "./DocumentNode.js";
-import { Close } from "./icons.js";
-import { resolveLabels, resolveMessage } from "../labels.js";
+} from './DocumentNode.js';
+import { Close } from './icons.js';
+import { resolveLabels, resolveMessage } from '../labels.js';
 
 export interface JsonViewerProps {
   readonly snapshot: ValueSnapshot<unknown>;
@@ -64,7 +60,7 @@ export interface JsonViewerProps {
 const TYPE_AHEAD_RESET_DELAY_MS = 500;
 
 function toDocumentItemId(rawId: string): ItemId {
-  return { kind: "document", rawId };
+  return { kind: 'document', rawId };
 }
 
 /**
@@ -90,12 +86,7 @@ function getDeepActiveElement(container: HTMLElement): Element | null {
 }
 
 function sameItem(left: ItemId | null, right: ItemId | null): boolean {
-  return (
-    left !== null &&
-    right !== null &&
-    left.kind === right.kind &&
-    left.rawId === right.rawId
-  );
+  return left !== null && right !== null && left.kind === right.kind && left.rawId === right.rawId;
 }
 
 /** JsonViewer 내부에서만 쓰는 DOM/model focus 복구 조정 계약이다. */
@@ -104,10 +95,7 @@ export interface FocusRecovery {
   /** form settlement가 viewer가 가진 focus를 path-local control로 옮겨도 되는지 확인한다. */
   viewerOwnsFocus(): boolean;
   /** collapse로 곧 가려질 subtree가 실제 focus를 가지면 생존 owner로 옮긴다. */
-  focusOwnerIfFocusWithin(
-    subtree: HTMLElement | null,
-    owner: HTMLElement | null,
-  ): void;
+  focusOwnerIfFocusWithin(subtree: HTMLElement | null, owner: HTMLElement | null): void;
   recordDisplacement(displacedItem: ItemId, recoveredTo: ItemId | null): void;
   restoreDisplacedItem(
     displacedItem: ItemId,
@@ -132,8 +120,7 @@ interface FocusDisplacementAuthorization {
  * 쓰든 서버에서 effect가 실행되지 않는다는 결과 자체는 같으므로 hydration mismatch 위험은
  * 없다(렌더 출력이 아니라 effect 실행 시점만 바뀐다).
  */
-const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /**
  * `resolveNavigationTarget`이 성공하면 이 핸들을 함께 반환한다 — 이 탐색이 만든
@@ -161,8 +148,7 @@ function matchingNavigationChild(
 ) {
   const identityKey = documentPathSegmentIdentityKey(segment);
   return children.find(
-    (candidate) =>
-      documentPathSegmentIdentityKey(candidate.segment) === identityKey,
+    (candidate) => documentPathSegmentIdentityKey(candidate.segment) === identityKey,
   );
 }
 
@@ -175,10 +161,10 @@ function resolveNavigationChild(
   if (access === undefined) {
     return matchingNavigationChild(snapshot.children(node), segment);
   }
-  let result = access.request({ type: "locate", segment }, { maxSteps: 256 });
+  let result = access.request({ type: 'locate', segment }, { maxSteps: 256 });
   for (;;) {
     const child = matchingNavigationChild(result.children, segment);
-    if (child !== undefined || result.status === "complete") return child;
+    if (child !== undefined || result.status === 'complete') return child;
     result = result.continuation.continue({ maxSteps: 256 });
   }
 }
@@ -245,44 +231,42 @@ function resolveNavigationTarget(
   snapshot: ValueSnapshot<unknown>,
   target: DocumentPath,
 ): NavigationResolution | undefined {
-  const exploration = snapshot.speculativelyExplore<ResolvedNode | undefined>(
-    () => {
-      let node = snapshot.resolve(snapshot.rootValue, [], null);
-      let consumed = 0;
-      // canonical 노드는 정의상 reference가 될 수 없으므로(먼저 resolve된 경로가 canonical을
-      // 선점) 갈아탄 직후 또 reference를 만나는 상황은 이론상 없다 — 방어적 상한만 둔다.
-      let switches = 0;
-      const maxSwitches = target.length + 8;
+  const exploration = snapshot.speculativelyExplore<ResolvedNode | undefined>(() => {
+    let node = snapshot.resolve(snapshot.rootValue, [], null);
+    let consumed = 0;
+    // canonical 노드는 정의상 reference가 될 수 없으므로(먼저 resolve된 경로가 canonical을
+    // 선점) 갈아탄 직후 또 reference를 만나는 상황은 이론상 없다 — 방어적 상한만 둔다.
+    let switches = 0;
+    const maxSwitches = target.length + 8;
 
-      for (;;) {
-        if (isReference(node)) {
-          switches += 1;
-          if (switches > maxSwitches) {
-            return undefined;
-          }
-          const canonical = snapshot.resolvePath(node.presentation.target);
-          if (canonical === undefined) {
-            return undefined;
-          }
-          node = canonical;
-          continue;
-        }
-        if (consumed === target.length) {
-          return node;
-        }
-        if (node.documentKind !== "collection") {
+    for (;;) {
+      if (isReference(node)) {
+        switches += 1;
+        if (switches > maxSwitches) {
           return undefined;
         }
-        const segment = target[consumed]!;
-        const child = resolveNavigationChild(snapshot, node, segment);
-        if (child === undefined) {
+        const canonical = snapshot.resolvePath(node.presentation.target);
+        if (canonical === undefined) {
           return undefined;
         }
-        node = child.node;
-        consumed += 1;
+        node = canonical;
+        continue;
       }
-    },
-  );
+      if (consumed === target.length) {
+        return node;
+      }
+      if (node.documentKind !== 'collection') {
+        return undefined;
+      }
+      const segment = target[consumed]!;
+      const child = resolveNavigationChild(snapshot, node, segment);
+      if (child === undefined) {
+        return undefined;
+      }
+      node = child.node;
+      consumed += 1;
+    }
+  });
   if (exploration.result === undefined) {
     // 존재하지 않는 target — no-op 계약이므로 이 탐색이 만든 변화를 즉시 되돌린다.
     exploration.rollback();
@@ -311,8 +295,8 @@ interface ResumableNavigationCursor {
 }
 
 type NavigationResolutionTurn =
-  | { readonly status: "pending" }
-  | { readonly status: "complete"; readonly node: ResolvedNode | undefined };
+  | { readonly status: 'pending' }
+  | { readonly status: 'complete'; readonly node: ResolvedNode | undefined };
 
 interface ScheduledNavigationResolution {
   readonly pending: boolean;
@@ -330,27 +314,25 @@ function continueNavigationResolution(
       const result = cursor.continuation.continue({
         maxSteps: NAVIGATION_RESOLUTION_STEPS_PER_TURN,
       });
-      cursor.continuation =
-        result.status === "pending" ? result.continuation : null;
-      if (segment === undefined) return { status: "complete", node: undefined };
+      cursor.continuation = result.status === 'pending' ? result.continuation : null;
+      if (segment === undefined) return { status: 'complete', node: undefined };
       const child = matchingNavigationChild(result.children, segment);
       if (child === undefined) {
-        return result.status === "pending"
-          ? { status: "pending" }
-          : { status: "complete", node: undefined };
+        return result.status === 'pending'
+          ? { status: 'pending' }
+          : { status: 'complete', node: undefined };
       }
       cursor.node = child.node;
       cursor.consumed += 1;
-      return cursor.consumed === cursor.path.length &&
-        cursor.referenceReturns.length === 0
-        ? { status: "complete", node: cursor.node }
-        : { status: "pending" };
+      return cursor.consumed === cursor.path.length && cursor.referenceReturns.length === 0
+        ? { status: 'complete', node: cursor.node }
+        : { status: 'pending' };
     }
 
     if (isReference(cursor.node)) {
       cursor.switches += 1;
       if (cursor.switches > cursor.maxSwitches) {
-        return { status: "complete", node: undefined };
+        return { status: 'complete', node: undefined };
       }
       cursor.referenceReturns.push({
         path: cursor.path,
@@ -370,45 +352,38 @@ function continueNavigationResolution(
         synchronousSteps += 1;
         continue;
       }
-      return { status: "complete", node: cursor.node };
+      return { status: 'complete', node: cursor.node };
     }
-    if (cursor.node.documentKind !== "collection" || segment === undefined) {
-      return { status: "complete", node: undefined };
+    if (cursor.node.documentKind !== 'collection' || segment === undefined) {
+      return { status: 'complete', node: undefined };
     }
     const access = snapshot.childAccess?.(cursor.node, { sortKeys: false });
     if (access === undefined) {
-      const child = matchingNavigationChild(
-        snapshot.children(cursor.node),
-        segment,
-      );
-      if (child === undefined) return { status: "complete", node: undefined };
+      const child = matchingNavigationChild(snapshot.children(cursor.node), segment);
+      if (child === undefined) return { status: 'complete', node: undefined };
       cursor.node = child.node;
       cursor.consumed += 1;
       synchronousSteps += 1;
       continue;
     }
     const result = access.request(
-      { type: "locate", segment },
+      { type: 'locate', segment },
       { maxSteps: NAVIGATION_RESOLUTION_STEPS_PER_TURN },
     );
     const child = matchingNavigationChild(result.children, segment);
     if (child === undefined) {
-      if (result.status === "complete")
-        return { status: "complete", node: undefined };
+      if (result.status === 'complete') return { status: 'complete', node: undefined };
       cursor.continuation = result.continuation;
-      return { status: "pending" };
+      return { status: 'pending' };
     }
     cursor.node = child.node;
     cursor.consumed += 1;
-    if (
-      access.performanceGrade === "bounded-sequential" &&
-      cursor.consumed < cursor.path.length
-    ) {
-      return { status: "pending" };
+    if (access.performanceGrade === 'bounded-sequential' && cursor.consumed < cursor.path.length) {
+      return { status: 'pending' };
     }
     synchronousSteps += 1;
   }
-  return { status: "pending" };
+  return { status: 'pending' };
 }
 
 /**
@@ -433,15 +408,14 @@ function scheduleNavigationResolution(
   const explorations: SpeculativeExploration<NavigationResolutionTurn>[] = [];
   let scheduled: ReturnType<typeof setTimeout> | null = null;
   let settled = false;
-  let explorationOutcome: "active" | "committed" | "rolled-back" = "active";
+  let explorationOutcome: 'active' | 'committed' | 'rolled-back' = 'active';
 
-  const settleExplorations = (outcome: "committed" | "rolled-back"): void => {
-    if (explorationOutcome !== "active") return;
+  const settleExplorations = (outcome: 'committed' | 'rolled-back'): void => {
+    if (explorationOutcome !== 'active') return;
     explorationOutcome = outcome;
-    const ordered =
-      outcome === "committed" ? explorations : [...explorations].reverse();
+    const ordered = outcome === 'committed' ? explorations : [...explorations].reverse();
     for (const exploration of ordered) {
-      if (outcome === "committed") exploration.commit();
+      if (outcome === 'committed') exploration.commit();
       else exploration.rollback();
     }
   };
@@ -452,20 +426,20 @@ function scheduleNavigationResolution(
       continueNavigationResolution(snapshot, cursor),
     );
     explorations.push(exploration);
-    if (exploration.result.status === "pending") {
+    if (exploration.result.status === 'pending') {
       scheduled = setTimeout(runTurn, 0);
       return;
     }
     settled = true;
     if (exploration.result.node === undefined) {
-      settleExplorations("rolled-back");
+      settleExplorations('rolled-back');
       complete(undefined);
       return;
     }
     complete({
       node: exploration.result.node,
-      commit: () => settleExplorations("committed"),
-      rollback: () => settleExplorations("rolled-back"),
+      commit: () => settleExplorations('committed'),
+      rollback: () => settleExplorations('rolled-back'),
     });
   };
 
@@ -481,7 +455,7 @@ function scheduleNavigationResolution(
       scheduled = null;
       cursor.continuation?.cancel();
       cursor.continuation = null;
-      settleExplorations("rolled-back");
+      settleExplorations('rolled-back');
     },
   };
 }
@@ -518,10 +492,12 @@ function LegacyRecursiveTree(
   const focusedFallbackErrorGenerationRef = useRef<number | null>(null);
   const fallbackCancelFocusGenerationRef = useRef<number | null>(null);
   const fallbackDismissFocusGenerationRef = useRef<number | null>(null);
-  const [fallbackCancelFocusGeneration, setFallbackCancelFocusGeneration] =
-    useState<number | null>(null);
-  const [fallbackDismissFocusGeneration, setFallbackDismissFocusGeneration] =
-    useState<number | null>(null);
+  const [fallbackCancelFocusGeneration, setFallbackCancelFocusGeneration] = useState<number | null>(
+    null,
+  );
+  const [fallbackDismissFocusGeneration, setFallbackDismissFocusGeneration] = useState<
+    number | null
+  >(null);
   /**
    * review 5차 재검토 fix(Important-C): 진행 중인 navigation 요청 하나를 이 ref
    * 하나로 관리한다(위 `PendingNavigation` 참고) — `null`이면 pending 없음. 이 ref는
@@ -536,9 +512,7 @@ function LegacyRecursiveTree(
     model.getVisibilityRevision,
     model.getVisibilityRevision,
   );
-  const typeAheadResetTimer = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const typeAheadResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     return () => {
       if (typeAheadResetTimer.current !== null) {
@@ -546,9 +520,9 @@ function LegacyRecursiveTree(
       }
     };
   }, []);
-  const [requestedExpansionPathKeys, setRequestedExpansionPathKeys] = useState<
-    readonly string[]
-  >([]);
+  const [requestedExpansionPathKeys, setRequestedExpansionPathKeys] = useState<readonly string[]>(
+    [],
+  );
   const requestedExpansionPaths = useMemo(
     () => new Set(requestedExpansionPathKeys),
     [requestedExpansionPathKeys],
@@ -561,12 +535,12 @@ function LegacyRecursiveTree(
    * 전체를 한 번에 비운다 — 이 함수를 거치지 않고 `pending.current`를 직접 건드리는
    * 코드가 없어야 "네 요소를 항상 함께 갱신한다"는 불변식이 깨지지 않는다.
    */
-  const settlePending = useCallback((outcome: "commit" | "rollback") => {
+  const settlePending = useCallback((outcome: 'commit' | 'rollback') => {
     const current = pending.current;
     if (current === null) {
       return;
     }
-    if (outcome === "commit") {
+    if (outcome === 'commit') {
       current.exploration.commit();
     } else {
       current.exploration.rollback();
@@ -592,9 +566,8 @@ function LegacyRecursiveTree(
           ? snapshotRef.current.resolvePath(current.targetPath)
           : undefined;
       // select 콜백의 navigation 재진입이 새 pending을 지우지 않게 기존 요청을 먼저 확정한다.
-      settlePending("commit");
-      if (activationNode !== undefined)
-        actionsRef.current.select(activationNode);
+      settlePending('commit');
+      if (activationNode !== undefined) actionsRef.current.select(activationNode);
       return true;
     },
     [model, settlePending],
@@ -621,10 +594,7 @@ function LegacyRecursiveTree(
       const targetPath = resolved.path;
       const targetKey = formatDocumentPath(targetPath);
       const existingTarget = nodes.current.get(targetKey);
-      if (
-        existingTarget !== undefined &&
-        model.isItemVisible(toDocumentItemId(targetKey))
-      ) {
+      if (existingTarget !== undefined && model.isItemVisible(toDocumentItemId(targetKey))) {
         // target이 이미 mount돼 있다 — 도달 경로 전체가 이미 실제로 resolve된 상태였다는
         // 뜻이므로 이 탐색은 사실상 캐시 히트뿐이었을 것이다(commit은 안전하게 no-op에
         // 가깝다). 그래도 "이 결과를 그대로 쓴다"는 의미로 명시적으로 확정한다. 호출자가
@@ -675,7 +645,7 @@ function LegacyRecursiveTree(
       return;
     }
     const { activate, targetPath } = current;
-    settlePending("rollback");
+    settlePending('rollback');
     const resolution = resolveNavigationTarget(snapshot, targetPath);
     if (resolution === undefined) {
       // 새 snapshot에서 target이 더 이상 존재하지 않는다 — 위에서 이미 정리했으므로
@@ -700,8 +670,7 @@ function LegacyRecursiveTree(
     const current = pending.current;
     if (current === null) return;
     const element = nodes.current.get(current.targetKey);
-    if (element !== undefined)
-      completePendingAtVisibleTarget(current.targetKey, element);
+    if (element !== undefined) completePendingAtVisibleTarget(current.targetKey, element);
   }, [completePendingAtVisibleTarget, visibilityRevision]);
   const navigateTo = useCallback(
     (target: DocumentPath, options: { readonly activate: boolean }) => {
@@ -717,7 +686,7 @@ function LegacyRecursiveTree(
       // 캐시 히트로 재사용할 수 있는데, 이후 이전 탐색을 rollback()하면 "자신이 새로
       // 만든 항목"이라 믿고 그 cell을 통째로 지워버려 새 탐색의 결과까지 함께
       // 무너뜨린다(3차 재검토에서 확인된 위험 — 실패/성공 분기 모두에 동일하게 적용된다).
-      settlePending("rollback");
+      settlePending('rollback');
       const resolution = resolveNavigationTarget(snapshotRef.current, target);
       if (resolution === undefined) {
         // 존재하지 않는 path — 위에서 이미 이전 요청을 전부 정리했으므로 더 할 일이
@@ -736,9 +705,7 @@ function LegacyRecursiveTree(
     (target: DocumentPath) => navigateTo(target, { activate: true }),
     [navigateTo],
   );
-  useImperativeHandle(ref, () => ({ expandAndFocusPath }), [
-    expandAndFocusPath,
-  ]);
+  useImperativeHandle(ref, () => ({ expandAndFocusPath }), [expandAndFocusPath]);
   /**
    * review 11차 재검토 fix(Critical): `canRecoverFocusNow`(13차 재검토 전 이름은
    * `treeOwnsFocus`)가 "지금 이 순간" 실제 focus 상태를
@@ -783,8 +750,7 @@ function LegacyRecursiveTree(
    */
   const treeHasFocusRef = useRef(false);
   const focusTransitionEpochRef = useRef(0);
-  const displacementAuthorizationRef =
-    useRef<FocusDisplacementAuthorization | null>(null);
+  const displacementAuthorizationRef = useRef<FocusDisplacementAuthorization | null>(null);
   const invalidateDisplacementAuthorization = useCallback(() => {
     focusTransitionEpochRef.current += 1;
     displacementAuthorizationRef.current = null;
@@ -904,8 +870,7 @@ function LegacyRecursiveTree(
     const container = containerRef.current;
     if (container === null) return false;
     const deepActive = getDeepActiveElement(container);
-    if (deepActive === null || deepActive === container.ownerDocument.body)
-      return true;
+    if (deepActive === null || deepActive === container.ownerDocument.body) return true;
     if (container.contains(deepActive)) return true;
     treeHasFocusRef.current = false;
     return false;
@@ -927,10 +892,7 @@ function LegacyRecursiveTree(
           return;
         }
         const ancestorNode = nodes.current.get(recoveredTo.rawId);
-        if (
-          ancestorNode === undefined ||
-          getDeepActiveElement(container) !== ancestorNode
-        ) {
+        if (ancestorNode === undefined || getDeepActiveElement(container) !== ancestorNode) {
           displacementAuthorizationRef.current = null;
           return;
         }
@@ -953,16 +915,12 @@ function LegacyRecursiveTree(
           return;
         }
         const ancestorNode =
-          activeBeforeRegister === null
-            ? undefined
-            : nodes.current.get(activeBeforeRegister.rawId);
+          activeBeforeRegister === null ? undefined : nodes.current.get(activeBeforeRegister.rawId);
         const ancestorStillFocused =
-          ancestorNode !== undefined &&
-          getDeepActiveElement(container) === ancestorNode;
+          ancestorNode !== undefined && getDeepActiveElement(container) === ancestorNode;
         const authorized =
           authorization !== null &&
-          authorization.focusTransitionEpoch ===
-            focusTransitionEpochRef.current &&
+          authorization.focusTransitionEpoch === focusTransitionEpochRef.current &&
           sameItem(authorization.displacedItem, displacedItem) &&
           sameItem(authorization.recoveredTo, activeBeforeRegister) &&
           sameItem(activeBeforeRegister, survivingAncestorBeforeRegister) &&
@@ -991,9 +949,8 @@ function LegacyRecursiveTree(
   useEffect(() => {
     if (
       fallbackCancelFocusGenerationRef.current === null ||
-      fallbackCancelFocusGenerationRef.current !==
-        fallbackCancelFocusGeneration ||
-      actions.transaction.status !== "idle"
+      fallbackCancelFocusGenerationRef.current !== fallbackCancelFocusGeneration ||
+      actions.transaction.status !== 'idle'
     ) {
       return;
     }
@@ -1019,7 +976,7 @@ function LegacyRecursiveTree(
     if (generation === null || generation !== fallbackDismissFocusGeneration) {
       return;
     }
-    if (actions.transaction.status !== "idle") {
+    if (actions.transaction.status !== 'idle') {
       // dismiss handler 안에서 새 transaction이 재진입하면 이전 generation의
       // recovery 권한을 즉시 폐기해 나중 idle에서 focus하지 않는다.
       if (actions.transaction.generation !== generation) {
@@ -1035,13 +992,7 @@ function LegacyRecursiveTree(
     if (active !== null) {
       focusNode(active.rawId);
     }
-  }, [
-    actions.transaction,
-    canRecoverFocusNow,
-    fallbackDismissFocusGeneration,
-    focusNode,
-    model,
-  ]);
+  }, [actions.transaction, canRecoverFocusNow, fallbackDismissFocusGeneration, focusNode, model]);
   const onTypeAheadInput = useCallback(() => {
     if (typeAheadResetTimer.current !== null) {
       clearTimeout(typeAheadResetTimer.current);
@@ -1054,24 +1005,20 @@ function LegacyRecursiveTree(
   const root = snapshot.resolve(snapshot.rootValue, [], null);
   const ariaLabel =
     appearance.ariaLabel ??
-    (rootName !== null && rootName !== false ? String(rootName) : "JSON tree");
-  const pendingTransaction =
-    actions.transaction.status === "pending" ? actions.transaction : null;
+    (rootName !== null && rootName !== false ? String(rootName) : 'JSON tree');
+  const pendingTransaction = actions.transaction.status === 'pending' ? actions.transaction : null;
   const transactionOriginVisible =
-    actions.transaction.status !== "idle" &&
-    model.isItemVisible(
-      toDocumentItemId(formatDocumentPath(actions.transaction.path)),
-    );
+    actions.transaction.status !== 'idle' &&
+    model.isItemVisible(toDocumentItemId(formatDocumentPath(actions.transaction.path)));
   const fallbackPendingTransaction =
     pendingTransaction !== null &&
     (!transactionOriginVisible ||
-      (pendingTransaction.kind === "remove" &&
+      (pendingTransaction.kind === 'remove' &&
         Object.is(snapshot.rootValue, pendingTransaction.expectedNextRoot)))
       ? pendingTransaction
       : null;
   const fallbackErrorTransaction =
-    (actions.transaction.status === "rejected" ||
-      actions.transaction.status === "failed") &&
+    (actions.transaction.status === 'rejected' || actions.transaction.status === 'failed') &&
     !transactionOriginVisible
       ? actions.transaction
       : null;
@@ -1080,14 +1027,10 @@ function LegacyRecursiveTree(
       focusedFallbackErrorGenerationRef.current = null;
       return;
     }
-    if (
-      focusedFallbackErrorGenerationRef.current ===
-      fallbackErrorTransaction.generation
-    ) {
+    if (focusedFallbackErrorGenerationRef.current === fallbackErrorTransaction.generation) {
       return;
     }
-    focusedFallbackErrorGenerationRef.current =
-      fallbackErrorTransaction.generation;
+    focusedFallbackErrorGenerationRef.current = fallbackErrorTransaction.generation;
     if (canRecoverFocusNow()) {
       fallbackErrorDismissButtonRef.current?.focus();
     }
@@ -1102,8 +1045,7 @@ function LegacyRecursiveTree(
       fallbackCancelButtonRef.current !== null &&
       getDeepActiveElement(container) === fallbackCancelButtonRef.current
     ) {
-      fallbackCancelFocusGenerationRef.current =
-        fallbackPendingTransaction.generation;
+      fallbackCancelFocusGenerationRef.current = fallbackPendingTransaction.generation;
       setFallbackCancelFocusGeneration(fallbackPendingTransaction.generation);
     }
     actions.cancelTransaction(fallbackPendingTransaction.generation);
@@ -1118,8 +1060,7 @@ function LegacyRecursiveTree(
       fallbackErrorDismissButtonRef.current !== null &&
       getDeepActiveElement(container) === fallbackErrorDismissButtonRef.current
     ) {
-      fallbackDismissFocusGenerationRef.current =
-        fallbackErrorTransaction.generation;
+      fallbackDismissFocusGenerationRef.current = fallbackErrorTransaction.generation;
       setFallbackDismissFocusGeneration(fallbackErrorTransaction.generation);
     }
     actions.dismissTransaction(fallbackErrorTransaction.generation);
@@ -1158,11 +1099,11 @@ function LegacyRecursiveTree(
           className="document-transaction-status document-transaction-fallback"
           role="status"
           aria-live="polite"
-          {...Theme(appearance.theme, "transaction-status")}
+          {...Theme(appearance.theme, 'transaction-status')}
         >
-          {fallbackPendingTransaction.kind === "remove"
+          {fallbackPendingTransaction.kind === 'remove'
             ? labels.deleting
-            : fallbackPendingTransaction.kind === "replace"
+            : fallbackPendingTransaction.kind === 'replace'
               ? labels.savingEdit
               : labels.savingItem}
           <button
@@ -1180,9 +1121,9 @@ function LegacyRecursiveTree(
         <span
           className="document-transaction-error document-transaction-fallback"
           role="alert"
-          {...Theme(appearance.theme, "transaction-error")}
+          {...Theme(appearance.theme, 'transaction-error')}
         >
-          <span {...Theme(appearance.theme, "transaction-error-label")}>
+          <span {...Theme(appearance.theme, 'transaction-error-label')}>
             {labels.transactionError(
               fallbackErrorTransaction.kind,
               toTerminalTransactionStatus(fallbackErrorTransaction.status),
@@ -1195,7 +1136,7 @@ function LegacyRecursiveTree(
             aria-label={labels.dismissChangeError}
             title={labels.dismissChangeError}
             onClick={dismissFallbackError}
-            {...Theme(appearance.theme, "transaction-error-dismiss")}
+            {...Theme(appearance.theme, 'transaction-error-dismiss')}
           >
             <Close />
           </button>
@@ -1244,7 +1185,7 @@ function VirtualTree(
   ref: ForwardedRef<InspectaHandle>,
 ) {
   if (virtualization === undefined || virtualization === false) {
-    throw new Error("VirtualTree requires virtualization options");
+    throw new Error('VirtualTree requires virtualization options');
   }
   const actions = useDocumentActions();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -1270,7 +1211,7 @@ function VirtualTree(
       snapshot,
       appearance: projectionAppearance,
       viewportHeight: virtualization.height,
-      transaction: { status: "idle" },
+      transaction: { status: 'idle' },
       canChange: actions.canChange,
     }),
     [actions.canChange, projectionAppearance, snapshot, virtualization.height],
@@ -1284,11 +1225,7 @@ function VirtualTree(
     // snapshot 교체는 새 logical generation이다. 나머지 입력은 replace-inputs event로 갱신한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot]);
-  const frame = useSyncExternalStore(
-    projection.subscribe,
-    projection.read,
-    projection.read,
-  );
+  const frame = useSyncExternalStore(projection.subscribe, projection.read, projection.read);
   // accessibility validation fix round 2(I3 잔여 2): navigation으로 발생한 diagnostic은
   // `SnapshotImpl`의 내부 버퍼(`drainDiagnostics()`)에 쌓이지만, virtualized
   // navigation은 위 `useSyncExternalStore`로 이 컴포넌트(`VirtualTree`)만
@@ -1312,10 +1249,7 @@ function VirtualTree(
   const viewportSyncFrameRef = useRef<number | null>(null);
   const pendingMeasurementsRef = useRef<{
     readonly revision: number;
-    readonly rows: Map<
-      string,
-      { readonly id: ItemId; readonly height: number }
-    >;
+    readonly rows: Map<string, { readonly id: ItemId; readonly height: number }>;
   } | null>(null);
   const authorizationIdRef = useRef(0);
   const focusOwnershipEpochRef = useRef(0);
@@ -1326,12 +1260,8 @@ function VirtualTree(
     readonly generation: number;
   } | null>(null);
   const navigationResolutionGenerationRef = useRef(0);
-  const navigationResolutionRef = useRef<ScheduledNavigationResolution | null>(
-    null,
-  );
-  const typeAheadResetTimer = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const navigationResolutionRef = useRef<ScheduledNavigationResolution | null>(null);
+  const typeAheadResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeItemRef = useRef<ItemId | null>(null);
   const focusedItemRef = useRef<ItemId | null>(null);
   const focusPinGenerationRef = useRef<{
@@ -1342,14 +1272,11 @@ function VirtualTree(
     projection,
     inputGeneration: frame.inputGeneration,
   });
-  const pendingFocusRepinProjectionRef = useRef<VisibleTreeProjection | null>(
-    null,
-  );
+  const pendingFocusRepinProjectionRef = useRef<VisibleTreeProjection | null>(null);
   const committedInputsRef = useRef(initialInputs);
   useIsomorphicLayoutEffect(() => {
     const projectedActive = frame.rows.find((row) => row.active);
-    if (projectedActive !== undefined)
-      activeItemRef.current = projectedActive.id;
+    if (projectedActive !== undefined) activeItemRef.current = projectedActive.id;
   }, [frame.rows]);
 
   const invalidateFocusDelivery = useCallback(() => {
@@ -1362,9 +1289,9 @@ function VirtualTree(
     const pinned = recoveryPinnedRef.current;
     if (pinned !== null) {
       projection.send({
-        type: "pin",
+        type: 'pin',
         id: pinned.id,
-        reason: "focus-recovery",
+        reason: 'focus-recovery',
         pinned: false,
       });
       recoveryPinnedRef.current = null;
@@ -1409,7 +1336,7 @@ function VirtualTree(
     }
     revokeFocusDelivery();
     projection.send({
-      type: "replace-inputs",
+      type: 'replace-inputs',
       inputs: initialInputs,
       focusRecoveredActive,
     });
@@ -1443,12 +1370,9 @@ function VirtualTree(
     const active = root === null ? null : getDeepActiveElement(root);
     const focused = focusedItemRef.current;
     const focusedElements =
-      focused === null
-        ? undefined
-        : mountedElements.current.get(itemIdKey(focused));
+      focused === null ? undefined : mountedElements.current.get(itemIdKey(focused));
     const focusedProjected =
-      focused !== null &&
-      frame.rows.some((row) => !row.detached && sameItem(row.id, focused));
+      focused !== null && frame.rows.some((row) => !row.detached && sameItem(row.id, focused));
     const stillOwnsFocusedRow =
       focusedProjected &&
       root !== null &&
@@ -1458,9 +1382,9 @@ function VirtualTree(
         (focusedElements?.actions?.contains(active) ?? false));
     if (focused !== null && stillOwnsFocusedRow) {
       projection.send({
-        type: "pin",
+        type: 'pin',
         id: focused,
-        reason: "focus",
+        reason: 'focus',
         pinned: true,
       });
       focusPinGenerationRef.current = {
@@ -1471,9 +1395,9 @@ function VirtualTree(
       // shape-only replace-inputs는 pin을 비우지 않으므로(projection.ts의
       // `wipesPins`) 소유권을 잃은 focus pin은 여기서 명시적으로 해제한다.
       projection.send({
-        type: "pin",
+        type: 'pin',
         id: focused,
-        reason: "focus",
+        reason: 'focus',
         pinned: false,
       });
       focusedItemRef.current = null;
@@ -1488,13 +1412,13 @@ function VirtualTree(
 
   useIsomorphicLayoutEffect(() => {
     return actions.subscribeTransaction((transaction) => {
-      projection.send({ type: "transaction", transaction });
+      projection.send({ type: 'transaction', transaction });
     });
   }, [actions.subscribeTransaction, projection]);
 
   useIsomorphicLayoutEffect(() => {
     projection.send({
-      type: "transaction",
+      type: 'transaction',
       transaction: actions.transaction,
     });
   }, [actions.transaction, projection]);
@@ -1520,9 +1444,7 @@ function VirtualTree(
       const viewport = viewportRef.current;
       if (viewport === null) return;
       const next =
-        effect.type === "set-scroll-top"
-          ? effect.value
-          : viewport.scrollTop + effect.delta;
+        effect.type === 'set-scroll-top' ? effect.value : viewport.scrollTop + effect.delta;
       if (viewport.scrollTop !== next) viewport.scrollTop = next;
       if (viewportSyncFrameRef.current !== null) {
         cancelAnimationFrame(viewportSyncFrameRef.current);
@@ -1532,7 +1454,7 @@ function VirtualTree(
         const currentViewport = viewportRef.current;
         if (currentViewport === null) return;
         projection.send({
-          type: "viewport",
+          type: 'viewport',
           scrollTop: currentViewport.scrollTop,
           height: currentViewport.clientHeight || virtualization.height,
         });
@@ -1548,7 +1470,7 @@ function VirtualTree(
   }, [layoutEffectBridge, projection, virtualization.height]);
 
   useEffect(() => {
-    if (typeof ResizeObserver === "undefined") return undefined;
+    if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver((entries) => {
       const revision = frame.revision;
       let pending = pendingMeasurementsRef.current;
@@ -1558,8 +1480,7 @@ function VirtualTree(
       }
       for (const entry of entries) {
         const id = measuredElementIds.current.get(entry.target);
-        const height =
-          entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+        const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
         if (id !== undefined) pending.rows.set(itemIdKey(id), { id, height });
       }
       if (pending.rows.size !== 0 && measurementFrameRef.current === null) {
@@ -1569,7 +1490,7 @@ function VirtualTree(
           pendingMeasurementsRef.current = null;
           if (current === null) return;
           projection.send({
-            type: "measure",
+            type: 'measure',
             revision: current.revision,
             rows: [...current.rows.values()],
           });
@@ -1592,11 +1513,7 @@ function VirtualTree(
   }, [frame.revision, projection]);
 
   const registerMountedElement = useCallback(
-    (
-      id: ItemId,
-      target: ProjectedRowElementTarget,
-      element: HTMLElement | null,
-    ) => {
+    (id: ItemId, target: ProjectedRowElementTarget, element: HTMLElement | null) => {
       const key = itemIdKey(id);
       const previous = mountedElements.current.get(key) ?? {
         row: null,
@@ -1604,7 +1521,7 @@ function VirtualTree(
       };
       const previousElement = previous[target];
       if (previousElement === element) return;
-      if (target === "row" && previousElement !== null) {
+      if (target === 'row' && previousElement !== null) {
         resizeObserverRef.current?.unobserve(previousElement);
         measuredElementIds.current.delete(previousElement);
       }
@@ -1614,8 +1531,8 @@ function VirtualTree(
       } else {
         mountedElements.current.set(key, next);
       }
-      if (target === "row") {
-        projection.send({ type: "mounted", id, mounted: element !== null });
+      if (target === 'row') {
+        projection.send({ type: 'mounted', id, mounted: element !== null });
         if (element !== null) {
           measuredElementIds.current.set(element, id);
           resizeObserverRef.current?.observe(element);
@@ -1625,35 +1542,23 @@ function VirtualTree(
     [projection],
   );
 
-  const viewerOwnsFocus = useCallback(
-    (authorization: NavigationAuthorization): boolean => {
-      const root = viewerRootRef.current;
-      if (
-        root === null ||
-        authorizationRef.current?.authorizationId !==
-          authorization.authorizationId ||
-        authorization.focusOwnershipEpochAtIntent !==
-          focusOwnershipEpochRef.current
-      ) {
-        return false;
-      }
-      const active = getDeepActiveElement(root);
-      if (
-        active === null ||
-        active === root.ownerDocument.body ||
-        root.contains(active)
-      ) {
-        return true;
-      }
-      // Viewer 밖에서 호출된 새 imperative/search 요청은 그 호출 자체가 새 focus 권한이다.
-      // Viewer 안에서 시작한 요청 뒤 focus가 밖으로 이동하면 onBlur가 먼저 권한을 폐기한다.
-      return (
-        authorizationRef.current.authorizationId ===
-        authorization.authorizationId
-      );
-    },
-    [],
-  );
+  const viewerOwnsFocus = useCallback((authorization: NavigationAuthorization): boolean => {
+    const root = viewerRootRef.current;
+    if (
+      root === null ||
+      authorizationRef.current?.authorizationId !== authorization.authorizationId ||
+      authorization.focusOwnershipEpochAtIntent !== focusOwnershipEpochRef.current
+    ) {
+      return false;
+    }
+    const active = getDeepActiveElement(root);
+    if (active === null || active === root.ownerDocument.body || root.contains(active)) {
+      return true;
+    }
+    // Viewer 밖에서 호출된 새 imperative/search 요청은 그 호출 자체가 새 focus 권한이다.
+    // Viewer 안에서 시작한 요청 뒤 focus가 밖으로 이동하면 onBlur가 먼저 권한을 폐기한다.
+    return authorizationRef.current.authorizationId === authorization.authorizationId;
+  }, []);
 
   useIsomorphicLayoutEffect(() => {
     const request = frame.focusRequest;
@@ -1663,10 +1568,7 @@ function VirtualTree(
     }
     const authorization = authorizationRef.current;
     if (authorization === null) return;
-    if (
-      authorization.focusOwnershipEpochAtIntent !==
-      focusOwnershipEpochRef.current
-    ) {
+    if (authorization.focusOwnershipEpochAtIntent !== focusOwnershipEpochRef.current) {
       invalidateFocusDelivery();
       return;
     }
@@ -1687,16 +1589,16 @@ function VirtualTree(
     ) {
       if (recoveryPinned !== null) {
         projection.send({
-          type: "pin",
+          type: 'pin',
           id: recoveryPinned.id,
-          reason: "focus-recovery",
+          reason: 'focus-recovery',
           pinned: false,
         });
       }
       projection.send({
-        type: "pin",
+        type: 'pin',
         id: request.id,
-        reason: "focus-recovery",
+        reason: 'focus-recovery',
         pinned: true,
       });
       recoveryPinnedRef.current = {
@@ -1708,12 +1610,12 @@ function VirtualTree(
 
     const mounted = mountedElements.current.get(itemIdKey(request.id));
     const target =
-      request.target === "row"
+      request.target === 'row'
         ? (mounted?.row ?? null)
         : (getEnabledActionButtons(mounted?.actions ?? null)[0] ?? null);
     if (target === null || !target.isConnected) return;
     const projectedRow = frame.rows.find((row) => sameItem(row.id, request.id));
-    if (request.activate && projectedRow?.kind !== "document") return;
+    if (request.activate && projectedRow?.kind !== 'document') return;
 
     // focus/select가 consumer callback으로 재진입해도 완료된 authorization을 지우지 않게
     // 먼저 one-shot으로 소비하고 speculative canonical 배정을 확정한다.
@@ -1722,16 +1624,16 @@ function VirtualTree(
     authorization.exploration?.commit();
     target.focus();
     projection.send({
-      type: "pin",
+      type: 'pin',
       id: request.id,
-      reason: "focus-recovery",
+      reason: 'focus-recovery',
       pinned: false,
     });
     recoveryPinnedRef.current = null;
     const root = viewerRootRef.current;
     if (
       request.activate &&
-      projectedRow?.kind === "document" &&
+      projectedRow?.kind === 'document' &&
       actions.canSelect &&
       root !== null &&
       getDeepActiveElement(root) === target
@@ -1748,9 +1650,9 @@ function VirtualTree(
   ]);
 
   const sendAuthorizedNavigation = useCallback(
-    (intent: Exclude<TreeIntent, { readonly type: "focus-path" }>) => {
+    (intent: Exclude<TreeIntent, { readonly type: 'focus-path' }>) => {
       authorizeNavigation(null);
-      projection.send({ type: "intent", intent });
+      projection.send({ type: 'intent', intent });
     },
     [authorizeNavigation, projection],
   );
@@ -1762,86 +1664,69 @@ function VirtualTree(
       const active = activeItemRef.current;
       if (active !== null) {
         projection.send({
-          type: "intent",
-          intent: { type: "set-active", id: active },
+          type: 'intent',
+          intent: { type: 'set-active', id: active },
         });
       }
       const resolutionGeneration = navigationResolutionGenerationRef.current;
-      const task = scheduleNavigationResolution(
-        snapshot,
-        path,
-        (resolution) => {
-          // accessibility validation fix round 2(I3 잔여 2): target이 없어 terminal로 끝나는
-          // 탐색(`resolution === undefined`, 예: enumeration이 throw하는 adapter
-          // 자식을 찾으려던 시도)은 `projection.send(...)`를 전혀 호출하지 않는다 —
-          // frame이 바뀌지 않으므로 `frame.revision`에 의존하는 flush effect가 이
-          // 경로에서 생긴 diagnostic을 절대 잡지 못한다(`speculativelyExplore`가
-          // rollback돼도 이미 emit된 diagnostic 자체는 버퍼에 남아 있다). stale
-          // supersession/terminal/성공 세 branch 모두에서 이 exploration이 실제로
-          // 만들었을 수 있는 diagnostic을 여기서 직접 flush해 조상 재렌더나 frame
-          // 변화 여부와 무관하게 흘려보낸다. `drainDiagnostics()`는 호출 시 버퍼를
-          // 비우므로 아래 `frame.revision` effect와 겹쳐도 중복 전달되지 않는다.
-          actions.flushDiagnostics();
-          if (
-            resolutionGeneration !== navigationResolutionGenerationRef.current
-          ) {
-            resolution?.rollback();
-            return;
-          }
-          navigationResolutionRef.current = null;
-          if (resolution === undefined) {
-            return;
-          }
-          authorizeNavigation(resolution);
-          projection.send({
-            type: "intent",
-            intent: {
-              type: "focus-path",
-              path: resolution.node.path,
-              activate,
-            },
-          });
-        },
-      );
-      if (
-        task.pending &&
-        resolutionGeneration === navigationResolutionGenerationRef.current
-      ) {
+      const task = scheduleNavigationResolution(snapshot, path, (resolution) => {
+        // accessibility validation fix round 2(I3 잔여 2): target이 없어 terminal로 끝나는
+        // 탐색(`resolution === undefined`, 예: enumeration이 throw하는 adapter
+        // 자식을 찾으려던 시도)은 `projection.send(...)`를 전혀 호출하지 않는다 —
+        // frame이 바뀌지 않으므로 `frame.revision`에 의존하는 flush effect가 이
+        // 경로에서 생긴 diagnostic을 절대 잡지 못한다(`speculativelyExplore`가
+        // rollback돼도 이미 emit된 diagnostic 자체는 버퍼에 남아 있다). stale
+        // supersession/terminal/성공 세 branch 모두에서 이 exploration이 실제로
+        // 만들었을 수 있는 diagnostic을 여기서 직접 flush해 조상 재렌더나 frame
+        // 변화 여부와 무관하게 흘려보낸다. `drainDiagnostics()`는 호출 시 버퍼를
+        // 비우므로 아래 `frame.revision` effect와 겹쳐도 중복 전달되지 않는다.
+        actions.flushDiagnostics();
+        if (resolutionGeneration !== navigationResolutionGenerationRef.current) {
+          resolution?.rollback();
+          return;
+        }
+        navigationResolutionRef.current = null;
+        if (resolution === undefined) {
+          return;
+        }
+        authorizeNavigation(resolution);
+        projection.send({
+          type: 'intent',
+          intent: {
+            type: 'focus-path',
+            path: resolution.node.path,
+            activate,
+          },
+        });
+      });
+      if (task.pending && resolutionGeneration === navigationResolutionGenerationRef.current) {
         navigationResolutionRef.current = task;
-      } else if (
-        resolutionGeneration !== navigationResolutionGenerationRef.current
-      ) {
+      } else if (resolutionGeneration !== navigationResolutionGenerationRef.current) {
         task.cancel();
       }
     },
-    [
-      actions,
-      authorizeNavigation,
-      invalidateFocusDelivery,
-      projection,
-      snapshot,
-    ],
+    [actions, authorizeNavigation, invalidateFocusDelivery, projection, snapshot],
   );
   const sendIntent = useCallback(
     (intent: TreeIntent) => {
-      if (intent.type === "focus-path") {
+      if (intent.type === 'focus-path') {
         sendAuthorizedPathNavigation(intent.path, intent.activate);
         return;
       }
       if (
-        intent.type === "move" ||
-        intent.type === "type-ahead" ||
-        intent.type === "activate" ||
-        intent.type === "focus-actions"
+        intent.type === 'move' ||
+        intent.type === 'type-ahead' ||
+        intent.type === 'activate' ||
+        intent.type === 'focus-actions'
       ) {
-        if (intent.type === "type-ahead") {
+        if (intent.type === 'type-ahead') {
           if (typeAheadResetTimer.current !== null) {
             clearTimeout(typeAheadResetTimer.current);
           }
           typeAheadResetTimer.current = setTimeout(() => {
             projection.send({
-              type: "intent",
-              intent: { type: "reset-type-ahead" },
+              type: 'intent',
+              intent: { type: 'reset-type-ahead' },
             });
             typeAheadResetTimer.current = null;
           }, TYPE_AHEAD_RESET_DELAY_MS);
@@ -1849,19 +1734,14 @@ function VirtualTree(
         sendAuthorizedNavigation(intent);
         return;
       }
-      if (intent.type === "set-active") invalidateFocusDelivery();
-      projection.send({ type: "intent", intent });
+      if (intent.type === 'set-active') invalidateFocusDelivery();
+      projection.send({ type: 'intent', intent });
     },
-    [
-      invalidateFocusDelivery,
-      projection,
-      sendAuthorizedNavigation,
-      sendAuthorizedPathNavigation,
-    ],
+    [invalidateFocusDelivery, projection, sendAuthorizedNavigation, sendAuthorizedPathNavigation],
   );
   const setInteractionPin = useCallback(
     (id: ItemId, reason: PinReason, pinned: boolean) => {
-      projection.send({ type: "pin", id, reason, pinned });
+      projection.send({ type: 'pin', id, reason, pinned });
     },
     [projection],
   );
@@ -1876,8 +1756,8 @@ function VirtualTree(
       ) {
         return;
       }
-      if (previous !== null) setInteractionPin(previous, "focus", false);
-      setInteractionPin(id, "focus", true);
+      if (previous !== null) setInteractionPin(previous, 'focus', false);
+      setInteractionPin(id, 'focus', true);
       focusedItemRef.current = id;
       focusPinGenerationRef.current = {
         projection,
@@ -1892,13 +1772,10 @@ function VirtualTree(
       const active = root === null ? null : getDeepActiveElement(root);
       if (active === null || !root?.contains(active)) return;
       const activeEntry = [...mountedElements.current.entries()].find(
-        ([, elements]) =>
-          elements.row !== null && elements.row.contains(active),
+        ([, elements]) => elements.row !== null && elements.row.contains(active),
       );
       if (activeEntry === undefined) return;
-      const rowByKey = new Map(
-        frame.rows.map((row) => [itemIdKey(row.id), row] as const),
-      );
+      const rowByKey = new Map(frame.rows.map((row) => [itemIdKey(row.id), row] as const));
       let current = rowByKey.get(activeEntry[0]);
       let insideOwner = false;
       while (current !== undefined && current.parent !== null) {
@@ -1910,8 +1787,8 @@ function VirtualTree(
       }
       if (!insideOwner) return;
       projection.send({
-        type: "intent",
-        intent: { type: "set-active", id: ownerId },
+        type: 'intent',
+        intent: { type: 'set-active', id: ownerId },
       });
       mountedElements.current.get(itemIdKey(ownerId))?.row?.focus();
     },
@@ -1923,15 +1800,13 @@ function VirtualTree(
     },
     [sendAuthorizedPathNavigation],
   );
-  useImperativeHandle(ref, () => ({ expandAndFocusPath }), [
-    expandAndFocusPath,
-  ]);
+  useImperativeHandle(ref, () => ({ expandAndFocusPath }), [expandAndFocusPath]);
 
   const observeViewport = useCallback(() => {
     const viewport = viewportRef.current;
     if (viewport === null) return;
     projection.send({
-      type: "viewport",
+      type: 'viewport',
       scrollTop: viewport.scrollTop,
       height: viewport.clientHeight || virtualization.height,
     });
@@ -1940,14 +1815,14 @@ function VirtualTree(
 
   const ariaLabel =
     appearance.ariaLabel ??
-    (rootName !== null && rootName !== false ? String(rootName) : "JSON tree");
+    (rootName !== null && rootName !== false ? String(rootName) : 'JSON tree');
   const handleFocusOut = useCallback(
     (event: ReactFocusEvent<HTMLDivElement>) => {
       const next = event.relatedTarget;
       if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
         const focused = focusedItemRef.current;
         if (focused !== null) {
-          setInteractionPin(focused, "focus", false);
+          setInteractionPin(focused, 'focus', false);
           focusedItemRef.current = null;
           focusPinGenerationRef.current = null;
         }
@@ -1968,8 +1843,8 @@ function VirtualTree(
         data-inspecta-virtual-viewport
         style={{
           height: virtualization.height,
-          overflowY: "auto",
-          overflowAnchor: "none",
+          overflowY: 'auto',
+          overflowAnchor: 'none',
         }}
         onScroll={observeViewport}
       >
@@ -1978,7 +1853,7 @@ function VirtualTree(
           aria-label={ariaLabel}
           aria-busy={frame.busy === false ? undefined : true}
           data-inspecta-virtual-spacer
-          style={{ position: "relative", height: frame.totalHeight }}
+          style={{ position: 'relative', height: frame.totalHeight }}
         >
           {frame.rows.map((row) => (
             <ProjectedDocumentRow
@@ -2003,12 +1878,8 @@ function VirtualTree(
 const LegacyRecursiveTreeView = forwardRef(LegacyRecursiveTree);
 const VirtualTreeView = forwardRef(VirtualTree);
 
-function JsonViewerImpl(
-  props: JsonViewerProps,
-  ref: ForwardedRef<InspectaHandle>,
-) {
-  return props.virtualization === undefined ||
-    props.virtualization === false ? (
+function JsonViewerImpl(props: JsonViewerProps, ref: ForwardedRef<InspectaHandle>) {
+  return props.virtualization === undefined || props.virtualization === false ? (
     <LegacyRecursiveTreeView {...props} ref={ref} />
   ) : (
     <VirtualTreeView {...props} ref={ref} />

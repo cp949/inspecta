@@ -44,9 +44,7 @@ describe('expandAndFocusPath: virtual offscreen delivery', () => {
       expect(screen.getByRole('treeitem', { name: /^90000\b/ })).toHaveFocus();
     });
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ path: [index(90_000)] }),
-    );
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ path: [index(90_000)] }));
   });
 
   it('존재하지 않는 virtual path는 scroll, focus, activation 없이 끝난다', () => {
@@ -60,7 +58,9 @@ describe('expandAndFocusPath: virtual offscreen delivery', () => {
         onSelect={onSelect}
       />,
     );
-    const viewport = screen.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    const viewport = screen.container.querySelector<HTMLElement>(
+      '[data-inspecta-virtual-viewport]',
+    );
     if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     const root = screen.getByRole('treeitem', { name: /^root/ });
     root.focus();
@@ -86,7 +86,12 @@ describe('expandAndFocusPath: 여러 단계 조상 펼침 + focus', () => {
     expect(screen.queryByRole('treeitem', { name: /^mid/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('treeitem', { name: /^4 Number 40/ })).not.toBeInTheDocument();
 
-    const targetPath: DocumentPath = [property('wrapper'), property('mid'), property('list'), index(4)];
+    const targetPath: DocumentPath = [
+      property('wrapper'),
+      property('mid'),
+      property('list'),
+      index(4),
+    ];
 
     act(() => {
       ref.current?.expandAndFocusPath(targetPath);
@@ -99,8 +104,14 @@ describe('expandAndFocusPath: 여러 단계 조상 펼침 + focus', () => {
 
     // 중간 조상(wrapper, mid, list, 인덱스 3-5 그룹)도 모두 펼쳐졌다.
     expect(screen.getByRole('treeitem', { name: /^mid/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('treeitem', { name: /^list/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('treeitem', { name: /Index 3-5/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('treeitem', { name: /^list/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('treeitem', { name: /Index 3-5/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('collection target의 조상만 펼치고 target 자신은 접힌 채 focus와 activation을 받는다', async () => {
@@ -143,9 +154,7 @@ describe('expandAndFocusPath: activation(onSelect) 트리거', () => {
     const onSelect = vi.fn();
     const value = { nested: { target: 1 } };
     const ref = createRef<InspectaHandle>();
-    const screen = render(
-      <Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />,
-    );
+    const screen = render(<Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />);
 
     act(() => {
       ref.current?.expandAndFocusPath([property('nested'), property('target')]);
@@ -233,14 +242,19 @@ describe('expandAndFocusPath: 이미 mount된 target으로의 supersede(C1 회�
     act(() => ref.current?.expandAndFocusPath([property('nested'), property('target')]));
 
     await waitFor(() => {
-      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       expect(screen.getByRole('treeitem', { name: /^target Number 1/ })).toHaveFocus();
     });
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(
-      Array.from(screen.container.querySelectorAll<HTMLElement>(
-        '[role="tree"] [role="treeitem"][tabindex="0"]',
-      )).filter((item) => item.closest('[hidden]') === null),
+      Array.from(
+        screen.container.querySelectorAll<HTMLElement>(
+          '[role="tree"] [role="treeitem"][tabindex="0"]',
+        ),
+      ).filter((item) => item.closest('[hidden]') === null),
     ).toEqual([screen.getByRole('treeitem', { name: /^target Number 1/ })]);
   });
 
@@ -258,7 +272,10 @@ describe('expandAndFocusPath: 이미 mount된 target으로의 supersede(C1 회�
     fireEvent.click(screen.getByRole('button', { name: 'Shared Reference' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('treeitem', { name: /^wrapper/ })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('treeitem', { name: /^wrapper/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       expect(screen.getByRole('treeitem', { name: /^canonical Object/ })).toHaveFocus();
     });
   });
@@ -278,11 +295,13 @@ describe('expandAndFocusPath: 이미 mount된 target으로의 supersede(C1 회�
     };
     const onSelect = vi.fn();
     const ref = createRef<InspectaHandle>();
-    const screen = render(
-      <Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />,
-    );
+    const screen = render(<Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />);
 
-    const pathDeep: DocumentPath = [property('deepBranch'), property('nested'), property('deepTarget')];
+    const pathDeep: DocumentPath = [
+      property('deepBranch'),
+      property('nested'),
+      property('deepTarget'),
+    ];
     const pathShallow: DocumentPath = [property('shallow')];
 
     act(() => {
@@ -557,7 +576,12 @@ describe('expandAndFocusPath: 탐색이 예측한 canonical과 실제 렌더의 
     );
 
     act(() => {
-      ref.current?.expandAndFocusPath([property('a'), property('q'), property('s'), property('needle')]);
+      ref.current?.expandAndFocusPath([
+        property('a'),
+        property('q'),
+        property('s'),
+        property('needle'),
+      ]);
     });
 
     await waitFor(() => {
@@ -582,12 +606,20 @@ describe('expandAndFocusPath: pending 중 snapshot이 교체돼도 유효한 tar
     // 네 번째 경로로 재발한 것이다.
     const shared = { needle: 'x' };
     const aObj = { p: { s: shared }, q: { s: shared } };
-    const shouldCollapse = ({ name }: { name: string | null }) => !(name === 'root' || name === 'p');
+    const shouldCollapse = ({ name }: { name: string | null }) =>
+      !(name === 'root' || name === 'p');
     const ref = createRef<InspectaHandle>();
-    const screen = render(<Inspecta ref={ref} value={{ a: aObj }} shouldCollapse={shouldCollapse} />);
+    const screen = render(
+      <Inspecta ref={ref} value={{ a: aObj }} shouldCollapse={shouldCollapse} />,
+    );
 
     act(() => {
-      ref.current?.expandAndFocusPath([property('a'), property('q'), property('s'), property('needle')]);
+      ref.current?.expandAndFocusPath([
+        property('a'),
+        property('q'),
+        property('s'),
+        property('needle'),
+      ]);
       // pending 창(target이 아직 mount되기 전) 안에서 snapshot이 교체된다 — a의 값
       // 자체(aObj)는 그대로 재사용하지만 value 최상위 객체가 새로 만들어지므로
       // Inspecta의 snapshot useMemo가 새 인스턴스를 만든다.
@@ -626,7 +658,12 @@ describe('expandAndFocusPath: 실패한 후속 호출도 이전 pending 요청 �
     );
 
     act(() => {
-      ref.current?.expandAndFocusPath([property('a'), property('q'), property('s'), property('needle')]);
+      ref.current?.expandAndFocusPath([
+        property('a'),
+        property('q'),
+        property('s'),
+        property('needle'),
+      ]);
       // 존재하지 않는 path — 실패하지만 "새 요청"이므로 위 요청을 완전히 supersede해야 한다.
       ref.current?.expandAndFocusPath([property('zzz')]);
     });
@@ -671,9 +708,7 @@ describe('expandAndFocusPath: onSelect 콜백 안에서 재진입한 새 요청�
       }
       void event;
     });
-    const screen = render(
-      <Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />,
-    );
+    const screen = render(<Inspecta ref={ref} value={value} collapsed={1} onSelect={onSelect} />);
 
     act(() => {
       ref.current?.expandAndFocusPath([property('first'), property('target')]);
@@ -721,7 +756,12 @@ describe('expandAndFocusPath: registerNode의 activation이 최신 snapshot 세�
           <button type="button" onClick={() => setArmed(true)}>
             arm
           </button>
-          <Inspecta ref={ref} value={value} collapsed={1} onSelect={(event) => events.push(event)} />
+          <Inspecta
+            ref={ref}
+            value={value}
+            collapsed={1}
+            onSelect={(event) => events.push(event)}
+          />
         </>
       );
     }
@@ -798,7 +838,10 @@ describe('expandAndFocusPath: React StrictMode 이중 mount에서도 target에 �
     await waitFor(() => {
       expect(screen.getByRole('treeitem', { name: /^target Number 1/ })).toHaveFocus();
     });
-    expect(screen.getByRole('treeitem', { name: /^target Number 1/ })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('treeitem', { name: /^target Number 1/ })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
     expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('tabindex', '-1');
   });
 

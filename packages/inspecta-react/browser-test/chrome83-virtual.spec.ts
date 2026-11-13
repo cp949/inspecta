@@ -29,9 +29,7 @@ async function readActualAnchor(page: Page): Promise<ActualAnchorSnapshot | null
   return page.locator(viewport).evaluate((node) => {
     const viewportElement = node as HTMLElement;
     const viewportBox = viewportElement.getBoundingClientRect();
-    const rows = Array.from(
-      viewportElement.querySelectorAll<HTMLElement>('[role="treeitem"]'),
-    );
+    const rows = Array.from(viewportElement.querySelectorAll<HTMLElement>('[role="treeitem"]'));
     const visible = rows
       .map((row) => ({ row, box: row.getBoundingClientRect() }))
       .filter(({ box }) => box.bottom > viewportBox.top && box.top < viewportBox.bottom)
@@ -105,9 +103,7 @@ test('expansion: canonical object treeitem을 접었다 펼치면 자식 row가 
   await expect(child).toBeVisible();
 });
 
-test('Arrow 키보드 탐색: ArrowDown으로 root에서 첫 자식까지 focus가 이동한다', async ({
-  page,
-}) => {
+test('Arrow 키보드 탐색: ArrowDown으로 root에서 첫 자식까지 focus가 이동한다', async ({ page }) => {
   await page.goto('/virtual-dist.html?mode=virtual');
   const root = page.getByRole('treeitem', { name: /^root/ });
   await root.focus();

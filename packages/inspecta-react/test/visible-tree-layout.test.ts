@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { createDeterministicVirtualLayout } from "../src/visibleTree/layout.js";
+import { describe, expect, it } from 'vitest';
+import { createDeterministicVirtualLayout } from '../src/visibleTree/layout.js';
 import {
   coveredPixelRange,
   createLayoutEffectRecorder,
   createLazyLayoutSource,
   makeId,
-} from "./support/virtualization.js";
+} from './support/virtualization.js';
 
-describe("deterministic virtual layout", () => {
-  it("viewport와 한 viewport overscan 및 pin을 중복 없이 합친다", () => {
+describe('deterministic virtual layout', () => {
+  it('viewport와 한 viewport overscan 및 pin을 중복 없이 합친다', () => {
     const source = createLazyLayoutSource(100_000);
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
 
@@ -22,7 +22,7 @@ describe("deterministic virtual layout", () => {
     expect(source.readCount()).toBeLessThanOrEqual(65);
   });
 
-  it("viewport 위 높이 변경 뒤 첫 visible row와 내부 offset을 보존한다", () => {
+  it('viewport 위 높이 변경 뒤 첫 visible row와 내부 offset을 보존한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     const source = createLazyLayoutSource(100);
@@ -33,22 +33,20 @@ describe("deterministic virtual layout", () => {
     layout.measure(1, [{ index: 12, id: makeId(12), height: 60 }]);
 
     expect(layout.read().anchor).toEqual(anchor);
-    expect(effects.last()).toEqual({ type: "adjust-scroll-top", delta: 36 });
+    expect(effects.last()).toEqual({ type: 'adjust-scroll-top', delta: 36 });
   });
 
-  it("scroll correction effect는 보정된 measurement snapshot을 먼저 공개한다", () => {
+  it('scroll correction effect는 보정된 measurement snapshot을 먼저 공개한다', () => {
     let observedHeight: number | undefined;
     let observedAnchor: ReturnType<
-      ReturnType<typeof createDeterministicVirtualLayout>["read"]
-    >["anchor"] = null;
+      ReturnType<typeof createDeterministicVirtualLayout>['read']
+    >['anchor'] = null;
     const targetIndex = 12;
     const layout = createDeterministicVirtualLayout({
       estimate: 24,
       effects: {
         apply() {
-          observedHeight = layout
-            .read()
-            .rows.find(({ index }) => index === targetIndex)?.height;
+          observedHeight = layout.read().rows.find(({ index }) => index === targetIndex)?.height;
           observedAnchor = layout.read().anchor;
         },
       },
@@ -57,15 +55,13 @@ describe("deterministic virtual layout", () => {
     layout.setViewport({ scrollTop: 487, height: 240 });
     const anchor = layout.read().anchor;
 
-    layout.measure(1, [
-      { index: targetIndex, id: makeId(targetIndex), height: 60 },
-    ]);
+    layout.measure(1, [{ index: targetIndex, id: makeId(targetIndex), height: 60 }]);
 
     expect(observedHeight).toBe(60);
     expect(observedAnchor).toEqual(anchor);
   });
 
-  it("stale revision, 다른 identity, non-positive 측정값을 무시한다", () => {
+  it('stale revision, 다른 identity, non-positive 측정값을 무시한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     const source = createLazyLayoutSource(100);
@@ -78,16 +74,14 @@ describe("deterministic virtual layout", () => {
     layout.measure(2, [{ index: 20, id: makeId(21), height: 60 }]);
     layout.measure(2, [{ index: 20, id: makeId(20), height: 0 }]);
     layout.measure(2, [{ index: 20, id: makeId(20), height: Number.NaN }]);
-    layout.measure(2, [
-      { index: 20, id: makeId(20), height: Number.POSITIVE_INFINITY },
-    ]);
+    layout.measure(2, [{ index: 20, id: makeId(20), height: Number.POSITIVE_INFINITY }]);
 
     expect(layout.read()).toBe(before);
     expect(effects.all()).toEqual([]);
     expect(source.readCount()).toBe(reads);
   });
 
-  it("materialize되지 않은 offscreen measurement를 source read 없이 거부한다", () => {
+  it('materialize되지 않은 offscreen measurement를 source read 없이 거부한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     const source = createLazyLayoutSource(100);
@@ -102,7 +96,7 @@ describe("deterministic virtual layout", () => {
     } as const;
 
     const planned = layout.plan({
-      type: "measure",
+      type: 'measure',
       revision: 1,
       rows: [fabricated],
     });
@@ -117,7 +111,7 @@ describe("deterministic virtual layout", () => {
     expect([readsAfterPlan, source.readCount()]).toEqual([reads, reads]);
   });
 
-  it("현재 materialize된 measurement는 검증 read 없이 plan과 mutation에서 수락하고, 이미 알려진 index를 다시 읽지 않는다", () => {
+  it('현재 materialize된 measurement는 검증 read 없이 plan과 mutation에서 수락하고, 이미 알려진 index를 다시 읽지 않는다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     const source = createLazyLayoutSource(100);
     layout.replaceSource(1, source, []);
@@ -127,7 +121,7 @@ describe("deterministic virtual layout", () => {
     const readsBeforePlan = source.readCount();
 
     const plan = layout.plan({
-      type: "measure",
+      type: 'measure',
       revision: 1,
       rows: [measurement],
     });
@@ -137,15 +131,13 @@ describe("deterministic virtual layout", () => {
 
     layout.measure(1, [measurement]);
 
-    expect(
-      layout.read().rows.find(({ index }) => index === mounted.index)?.height,
-    ).toBe(48);
+    expect(layout.read().rows.find(({ index }) => index === mounted.index)?.height).toBe(48);
     // measure()가 흔드는 window의 모든 index는 직전 setViewport에서 이미
     // materialize됐으므로, height만 바뀌는 recompute는 source를 다시 읽지 않는다.
     expect(source.readCount()).toBe(readsBeforePlan);
   });
 
-  it("evict된 provenance는 거부하고 재방문해 materialize하면 다시 수락한다", () => {
+  it('evict된 provenance는 거부하고 재방문해 materialize하면 다시 수락한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     const source = createLazyLayoutSource(1_000);
@@ -162,9 +154,9 @@ describe("deterministic virtual layout", () => {
       height: 60,
     } as const;
 
-    expect(
-      layout.plan({ type: "measure", revision: 1, rows: [staleMeasurement] }),
-    ).toEqual({ indices: [] });
+    expect(layout.plan({ type: 'measure', revision: 1, rows: [staleMeasurement] })).toEqual({
+      indices: [],
+    });
     layout.measure(1, [staleMeasurement]);
 
     expect(layout.read()).toBe(evicted);
@@ -174,7 +166,7 @@ describe("deterministic virtual layout", () => {
     layout.setViewport({ scrollTop: 0, height: 240 });
     const readsBeforeRevisitedPlan = source.readCount();
     const revisitedPlan = layout.plan({
-      type: "measure",
+      type: 'measure',
       revision: 1,
       rows: [staleMeasurement],
     });
@@ -190,7 +182,7 @@ describe("deterministic virtual layout", () => {
     expect(source.readCount()).toBe(readsBeforeRevisitedPlan);
   });
 
-  it("source 교체는 colliding ID의 이전 provenance를 재사용하지 않는다", () => {
+  it('source 교체는 colliding ID의 이전 provenance를 재사용하지 않는다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     const previousSource = createLazyLayoutSource(1_000);
@@ -208,9 +200,9 @@ describe("deterministic virtual layout", () => {
       height: 60,
     } as const;
 
-    expect(
-      layout.plan({ type: "measure", revision: 2, rows: [colliding] }),
-    ).toEqual({ indices: [] });
+    expect(layout.plan({ type: 'measure', revision: 2, rows: [colliding] })).toEqual({
+      indices: [],
+    });
     layout.measure(2, [colliding]);
 
     expect(layout.read()).toBe(replacement);
@@ -219,7 +211,7 @@ describe("deterministic virtual layout", () => {
   });
 
   it.each([1, 2, 4])(
-    "%dpx measured rows도 viewport와 양쪽 overscan 실제 높이를 빈틈없이 채운다",
+    '%dpx measured rows도 viewport와 양쪽 overscan 실제 높이를 빈틈없이 채운다',
     (height) => {
       const source = createLazyLayoutSource(10_000);
       const layout = createDeterministicVirtualLayout({ estimate: 24 });
@@ -238,16 +230,14 @@ describe("deterministic virtual layout", () => {
     },
   );
 
-  it("viewport 이동은 evict된 short-row prefix의 aggregate geometry로 다음 window를 선택한다", () => {
+  it('viewport 이동은 evict된 short-row prefix의 aggregate geometry로 다음 window를 선택한다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     layout.replaceSource(1, createLazyLayoutSource(10_000), []);
     layout.setViewport({ scrollTop: 0, height: 480 });
     const measured = new Set<number>();
 
     for (let iteration = 0; iteration < 32; iteration += 1) {
-      const rows = layout
-        .read()
-        .rows.filter(({ index }) => !measured.has(index));
+      const rows = layout.read().rows.filter(({ index }) => !measured.has(index));
       if (rows.length === 0) break;
       for (const { index } of rows) measured.add(index);
       layout.measure(
@@ -265,16 +255,14 @@ describe("deterministic virtual layout", () => {
     expect(coverage.end).toBeGreaterThanOrEqual(8_960);
   });
 
-  it("evict된 short-row prefix 뒤 distant viewport도 실제 2px row로 빈틈없이 덮는다", () => {
+  it('evict된 short-row prefix 뒤 distant viewport도 실제 2px row로 빈틈없이 덮는다', () => {
     let browserScrollTop = 0;
     const layout = createDeterministicVirtualLayout({
       estimate: 24,
       effects: {
         apply(effect) {
           browserScrollTop =
-            effect.type === "set-scroll-top"
-              ? effect.value
-              : browserScrollTop + effect.delta;
+            effect.type === 'set-scroll-top' ? effect.value : browserScrollTop + effect.delta;
         },
       },
     });
@@ -308,7 +296,7 @@ describe("deterministic virtual layout", () => {
     expect(coveredBottom).toBeGreaterThanOrEqual(browserScrollTop + 480);
   });
 
-  it("evict 직후 lookahead 범위의 tail row는 flat estimate 대신 evict된 밀도를 쓴다", () => {
+  it('evict 직후 lookahead 범위의 tail row는 flat estimate 대신 evict된 밀도를 쓴다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     layout.replaceSource(1, createLazyLayoutSource(10_000), []);
     layout.setViewport({ scrollTop: 0, height: 480 });
@@ -334,7 +322,7 @@ describe("deterministic virtual layout", () => {
   });
 
   it.each([2, 12, 32])(
-    "%dpx row로 연속 forward scroll을 반복해도 정확한 geometry를 유지한다",
+    '%dpx row로 연속 forward scroll을 반복해도 정확한 geometry를 유지한다',
     (height) => {
       let browserScrollTop = 0;
       const layout = createDeterministicVirtualLayout({
@@ -342,9 +330,7 @@ describe("deterministic virtual layout", () => {
         effects: {
           apply(effect) {
             browserScrollTop =
-              effect.type === "set-scroll-top"
-                ? effect.value
-                : browserScrollTop + effect.delta;
+              effect.type === 'set-scroll-top' ? effect.value : browserScrollTop + effect.delta;
           },
         },
       });
@@ -354,7 +340,10 @@ describe("deterministic virtual layout", () => {
       for (let step = 0; step < 100; step += 1) {
         const rows = layout.read().rows.filter((row) => row.height !== height);
         if (rows.length > 0) {
-          layout.measure(1, rows.map(({ index, id }) => ({ index, id, height })));
+          layout.measure(
+            1,
+            rows.map(({ index, id }) => ({ index, id, height })),
+          );
         }
         browserScrollTop += 200;
         layout.setViewport({ scrollTop: browserScrollTop, height: 480 });
@@ -378,7 +367,7 @@ describe("deterministic virtual layout", () => {
     },
   );
 
-  it("긴 scroll history 뒤 measurement identity는 현재 bounded window만 유지한다", () => {
+  it('긴 scroll history 뒤 measurement identity는 현재 bounded window만 유지한다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     layout.replaceSource(1, createLazyLayoutSource(100_000), []);
     const visited = new Map<number, ReturnType<typeof makeId>>();
@@ -415,16 +404,14 @@ describe("deterministic virtual layout", () => {
     expect(visited.size).toBeGreaterThan(retained.size * 10);
   });
 
-  it("viewport 이동 없이 pinnedIndices가 줄어들어도 measurement 캐시는 budget(requested+pinned+1) 이내로 유지된다", () => {
+  it('viewport 이동 없이 pinnedIndices가 줄어들어도 measurement 캐시는 budget(requested+pinned+1) 이내로 유지된다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     const source = createLazyLayoutSource(100_000);
     const pinned = Array.from({ length: 50 }, (_, i) => (i + 1) * 1_000);
     layout.replaceSource(1, source, pinned);
     layout.setViewport({ scrollTop: 0, height: 240 });
 
-    const pinnedRows = layout
-      .read()
-      .rows.filter(({ index }) => pinned.includes(index));
+    const pinnedRows = layout.read().rows.filter(({ index }) => pinned.includes(index));
     expect(pinnedRows.length).toBe(pinned.length);
     layout.measure(
       1,
@@ -447,16 +434,14 @@ describe("deterministic virtual layout", () => {
     expect(afterDrop).toBe(100_000 * 24 + maximumRetained * (99 - 24));
   });
 
-  it("evictMeasurements가 overflow로 evict한 straggler는 재방문 시 estimate로 복귀한다", () => {
+  it('evictMeasurements가 overflow로 evict한 straggler는 재방문 시 estimate로 복귀한다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     const source = createLazyLayoutSource(100_000);
     const pinned = Array.from({ length: 50 }, (_, i) => (i + 1) * 1_000);
     layout.replaceSource(1, source, pinned);
     layout.setViewport({ scrollTop: 0, height: 240 });
 
-    const pinnedRows = layout
-      .read()
-      .rows.filter(({ index }) => pinned.includes(index));
+    const pinnedRows = layout.read().rows.filter(({ index }) => pinned.includes(index));
     layout.measure(
       1,
       pinnedRows.map(({ index, id }) => ({ index, id, height: 99 })),
@@ -475,7 +460,7 @@ describe("deterministic virtual layout", () => {
     expect(revisited?.height).toBe(24);
   });
 
-  it("window 밖 sparse measurement를 버리고 재방문하면 estimate로 복귀한다", () => {
+  it('window 밖 sparse measurement를 버리고 재방문하면 estimate로 복귀한다', () => {
     const layout = createDeterministicVirtualLayout({ estimate: 24 });
     layout.replaceSource(1, createLazyLayoutSource(1_000), []);
     layout.setViewport({ scrollTop: 0, height: 240 });
@@ -488,24 +473,24 @@ describe("deterministic virtual layout", () => {
     expect(layout.read().rows[0]?.height).toBe(24);
   });
 
-  it("scrollToIndex를 effect sink로 전달한다", () => {
+  it('scrollToIndex를 effect sink로 전달한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
     layout.replaceSource(1, createLazyLayoutSource(100), []);
 
     layout.scrollToIndex(50);
 
-    expect(effects.last()).toEqual({ type: "set-scroll-top", value: 1200 });
+    expect(effects.last()).toEqual({ type: 'set-scroll-top', value: 1200 });
   });
 
-  it("plan()이 예측한 indices/scrollTop은 4개 mutation 타입 모두에서 실제 적용 결과와 일치한다", () => {
+  it('plan()이 예측한 indices/scrollTop은 4개 mutation 타입 모두에서 실제 적용 결과와 일치한다', () => {
     const effects = createLayoutEffectRecorder();
     const layout = createDeterministicVirtualLayout({ estimate: 24, effects });
 
     // replace-source
     const source = createLazyLayoutSource(1_000);
     const replaceSourcePlan = layout.plan({
-      type: "replace-source",
+      type: 'replace-source',
       revision: 1,
       source,
       pinnedIndices: [10],
@@ -517,7 +502,7 @@ describe("deterministic virtual layout", () => {
 
     // set-viewport
     const setViewportPlan = layout.plan({
-      type: "set-viewport",
+      type: 'set-viewport',
       viewport: { scrollTop: 240, height: 240 },
     });
     layout.setViewport({ scrollTop: 240, height: 240 });
@@ -529,7 +514,7 @@ describe("deterministic virtual layout", () => {
     const target = layout.read().rows[0]!;
     const measurement = { index: target.index, id: target.id, height: 60 };
     const measurePlan = layout.plan({
-      type: "measure",
+      type: 'measure',
       revision: 1,
       rows: [measurement],
     });
@@ -537,11 +522,11 @@ describe("deterministic virtual layout", () => {
     expect(new Set(layout.read().rows.map(({ index }) => index))).toEqual(
       new Set(measurePlan.indices),
     );
-    expect(measurePlan).not.toHaveProperty("scrollTop");
+    expect(measurePlan).not.toHaveProperty('scrollTop');
 
     // scroll-to-index
     const scrollToIndexPlan = layout.plan({
-      type: "scroll-to-index",
+      type: 'scroll-to-index',
       index: 500,
     });
     layout.scrollToIndex(500);
@@ -549,9 +534,9 @@ describe("deterministic virtual layout", () => {
       new Set(scrollToIndexPlan.indices),
     );
     const scrollEffect = effects.last();
-    expect(scrollEffect?.type).toBe("set-scroll-top");
+    expect(scrollEffect?.type).toBe('set-scroll-top');
     expect(scrollToIndexPlan.scrollTop).toBe(
-      scrollEffect?.type === "set-scroll-top" ? scrollEffect.value : undefined,
+      scrollEffect?.type === 'set-scroll-top' ? scrollEffect.value : undefined,
     );
   });
 });

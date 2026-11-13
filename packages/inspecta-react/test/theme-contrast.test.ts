@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  contrastRatio,
-  mixOpaque,
-  selectReadableColor,
-} from '../src/themes/contrast.js';
+import { contrastRatio, mixOpaque, selectReadableColor } from '../src/themes/contrast.js';
 
 describe('theme contrast helpers', () => {
   it('calculates WCAG contrast for six-digit hex and rgb colors', () => {
@@ -21,9 +17,9 @@ describe('theme contrast helpers', () => {
   });
 
   it('keeps the first readable candidate in its supplied order', () => {
-    expect(
-      selectReadableColor(['#777777', '#000000', '#222222'], '#ffffff', '#ffffff'),
-    ).toBe('#000000');
+    expect(selectReadableColor(['#777777', '#000000', '#222222'], '#ffffff', '#ffffff')).toBe(
+      '#000000',
+    );
   });
 
   it('uses the fallback when no candidate has normal-text contrast', () => {

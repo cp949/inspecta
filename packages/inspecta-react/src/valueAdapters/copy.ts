@@ -1,16 +1,8 @@
-import type {
-  BuiltInSemanticCapabilities,
-  ResolvedNode,
-  ValueSnapshot,
-} from "./internalTypes.js";
-import type {
-  AdapterDiagnostic,
-  DocumentPath,
-  DocumentPathSegment,
-} from "./types.js";
-import { inspectSynchronousResult } from "./syncResult.js";
+import type { BuiltInSemanticCapabilities, ResolvedNode, ValueSnapshot } from './internalTypes.js';
+import type { AdapterDiagnostic, DocumentPath, DocumentPathSegment } from './types.js';
+import { inspectSynchronousResult } from './syncResult.js';
 
-export type CopyFormat = "strict-json" | "readable";
+export type CopyFormat = 'strict-json' | 'readable';
 
 export interface CopyOptions {
   readonly includeExpandedDetails?: boolean;
@@ -22,14 +14,14 @@ export interface CopyResult {
   readonly path: DocumentPath;
   readonly text?: string;
   readonly code?:
-    | "NON_JSON_VALUE"
-    | "REFERENCE_NOT_JSON"
-    | "COPY_NOT_SUPPORTED"
-    | "ADAPTER_FAILURE";
+    | 'NON_JSON_VALUE'
+    | 'REFERENCE_NOT_JSON'
+    | 'COPY_NOT_SUPPORTED'
+    | 'ADAPTER_FAILURE';
   readonly message?: string;
 }
 
-type CopyFailureCode = Exclude<CopyResult["code"], undefined>;
+type CopyFailureCode = Exclude<CopyResult['code'], undefined>;
 
 type EncodeResult =
   | { readonly ok: true; readonly text: string }
@@ -45,11 +37,8 @@ interface ActiveSemanticValue {
   readonly value: unknown;
 }
 
-type StrictJsonCapability = BuiltInSemanticCapabilities["strictJson"];
-type JsonScalarCapability = Extract<
-  StrictJsonCapability,
-  "null" | "boolean" | "string" | "number"
->;
+type StrictJsonCapability = BuiltInSemanticCapabilities['strictJson'];
+type JsonScalarCapability = Extract<StrictJsonCapability, 'null' | 'boolean' | 'string' | 'number'>;
 
 export function copyValue<Root>(
   snapshot: ValueSnapshot<Root>,
@@ -62,13 +51,13 @@ export function copyValue<Root>(
     return failureResult(
       format,
       path,
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       `Document Path ${formatDocumentPath(path)} does not exist.`,
     );
   }
 
   const encoded =
-    format === "strict-json"
+    format === 'strict-json'
       ? encodeStrictJson(snapshot, node, 0)
       : encodeReadable(snapshot, node, 0, options, []);
   return encoded.ok
@@ -86,20 +75,20 @@ function encodeStrictJson(
   node: ResolvedNode,
   depth: number,
 ): EncodeResult {
-  if (node.documentKind === "reference") {
+  if (node.documentKind === 'reference') {
     return encodeFailure(
-      "REFERENCE_NOT_JSON",
+      'REFERENCE_NOT_JSON',
       node.path,
       `Reference at ${formatDocumentPath(node.path)} is not strict JSON.`,
     );
   }
   if (
-    node.documentKind === "invalid" ||
-    (node.documentKind === "opaque" &&
+    node.documentKind === 'invalid' ||
+    (node.documentKind === 'opaque' &&
       (node.compiledAdapter === undefined || node.adapterFailure !== undefined))
   ) {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
@@ -108,41 +97,32 @@ function encodeStrictJson(
   if (isConsumerAdapter(node)) {
     const projection = readProjection(node);
     if (!projection.ok) {
-      snapshot.reportCopyDiagnostic(
-        node,
-        projection.diagnosticCode,
-        projection.cause,
-      );
+      snapshot.reportCopyDiagnostic(node, projection.diagnosticCode, projection.cause);
       return adapterFailure(node.path);
     }
     if (projection.project !== undefined) {
-      return encodeConsumerProjection(
-        snapshot,
-        node,
-        projection.project,
-        depth,
-      );
+      return encodeConsumerProjection(snapshot, node, projection.project, depth);
     }
   }
 
   const capability = node.compiledAdapter?.builtIn?.strictJson;
   switch (capability) {
-    case "null":
-    case "boolean":
-    case "string":
-    case "number":
+    case 'null':
+    case 'boolean':
+    case 'string':
+    case 'number':
       return encodeJsonScalar(node, capability);
-    case "array":
+    case 'array':
       return encodeStrictArray(snapshot, node, depth);
-    case "object":
+    case 'object':
       return encodeStrictObject(snapshot, node, depth);
-    case "none":
+    case 'none':
       return nonJsonFailure(node.path);
   }
 
-  return node.documentKind === "opaque"
+  return node.documentKind === 'opaque'
     ? encodeFailure(
-        "COPY_NOT_SUPPORTED",
+        'COPY_NOT_SUPPORTED',
         node.path,
         `Copy is not supported at ${formatDocumentPath(node.path)}.`,
       )
@@ -155,29 +135,29 @@ function encodeStrictArray(
   depth: number,
 ): EncodeResult {
   const children = snapshot.children(node);
-  if (node.documentKind !== "collection") {
+  if (node.documentKind !== 'collection') {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
   }
   const structure = snapshot.collectionStructure(node);
-  if (structure.kind === "unreadable") {
+  if (structure.kind === 'unreadable') {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
   }
-  if (structure.kind !== "array") {
+  if (structure.kind !== 'array') {
     return nonJsonFailure(node.path);
   }
 
   const encoded: string[] = [];
   for (let index = 0; index < children.length; index += 1) {
     const child = children[index]!;
-    if (child.segment.kind !== "index" || child.segment.index !== index) {
+    if (child.segment.kind !== 'index' || child.segment.index !== index) {
       return nonJsonFailure(appendIndexPath(node.path, index));
     }
     const result = encodeStrictJson(snapshot, child.node, depth + 1);
@@ -189,7 +169,7 @@ function encodeStrictArray(
   if (children.length !== structure.length) {
     return nonJsonFailure(appendIndexPath(node.path, children.length));
   }
-  return encodeCollection("[", "]", encoded, depth);
+  return encodeCollection('[', ']', encoded, depth);
 }
 
 function encodeStrictObject(
@@ -198,41 +178,41 @@ function encodeStrictObject(
   depth: number,
 ): EncodeResult {
   const children = snapshot.children(node);
-  if (node.documentKind !== "collection") {
+  if (node.documentKind !== 'collection') {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
   }
   const structure = snapshot.collectionStructure(node);
-  if (structure.kind === "unreadable") {
+  if (structure.kind === 'unreadable') {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
   }
-  if (structure.kind !== "object") {
+  if (structure.kind !== 'object') {
     return nonJsonFailure(node.path);
   }
 
   const encoded: string[] = [];
   let childIndex = 0;
   for (const slot of structure.slots) {
-    if (slot.kind === "omitted") {
+    if (slot.kind === 'omitted') {
       return nonJsonFailure(slot.path);
     }
     const child = children[childIndex];
     if (child === undefined) {
       return encodeFailure(
-        "COPY_NOT_SUPPORTED",
+        'COPY_NOT_SUPPORTED',
         node.path,
         `Copy is not supported at ${formatDocumentPath(node.path)}.`,
       );
     }
     childIndex += 1;
-    if (child.segment.kind !== "property") {
+    if (child.segment.kind !== 'property') {
       return nonJsonFailure(child.path);
     }
     const result = encodeStrictJson(snapshot, child.node, depth + 1);
@@ -243,34 +223,28 @@ function encodeStrictObject(
   }
   if (childIndex !== children.length) {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
   }
-  return encodeCollection("{", "}", encoded, depth);
+  return encodeCollection('{', '}', encoded, depth);
 }
 
-function encodeJsonScalar(
-  node: ResolvedNode,
-  capability: JsonScalarCapability,
-): EncodeResult {
+function encodeJsonScalar(node: ResolvedNode, capability: JsonScalarCapability): EncodeResult {
   switch (capability) {
-    case "null":
-      return node.value === null
-        ? encodeSuccess("null")
+    case 'null':
+      return node.value === null ? encodeSuccess('null') : nonJsonFailure(node.path);
+    case 'boolean':
+      return typeof node.value === 'boolean'
+        ? encodeSuccess(node.value ? 'true' : 'false')
         : nonJsonFailure(node.path);
-    case "boolean":
-      return typeof node.value === "boolean"
-        ? encodeSuccess(node.value ? "true" : "false")
-        : nonJsonFailure(node.path);
-    case "string":
-      return typeof node.value === "string"
+    case 'string':
+      return typeof node.value === 'string'
         ? encodeSuccess(quote(node.value))
         : nonJsonFailure(node.path);
-    case "number":
-      return typeof node.value === "number" &&
-        Number.isFinite(node.value)
+    case 'number':
+      return typeof node.value === 'number' && Number.isFinite(node.value)
         ? encodeSuccess(String(node.value))
         : nonJsonFailure(node.path);
     default:
@@ -288,17 +262,17 @@ function encodeConsumerProjection(
   try {
     projected = project(node.value);
   } catch (cause) {
-    snapshot.reportCopyDiagnostic(node, "ADAPTER_THROW", cause);
+    snapshot.reportCopyDiagnostic(node, 'ADAPTER_THROW', cause);
     return adapterFailure(node.path);
   }
 
   const inspection = inspectSynchronousResult(projected);
   if (!inspection.ok) {
-    snapshot.reportCopyDiagnostic(node, "ADAPTER_THROW", inspection.cause);
+    snapshot.reportCopyDiagnostic(node, 'ADAPTER_THROW', inspection.cause);
     return adapterFailure(node.path);
   }
   if (inspection.isPromiseLike) {
-    snapshot.reportCopyDiagnostic(node, "ASYNC_RESULT");
+    snapshot.reportCopyDiagnostic(node, 'ASYNC_RESULT');
     return adapterFailure(node.path);
   }
 
@@ -306,11 +280,11 @@ function encodeConsumerProjection(
   try {
     result = encodeProjectedJsonValue(projected, node.path, depth, new Set());
   } catch (cause) {
-    snapshot.reportCopyDiagnostic(node, "ADAPTER_THROW", cause);
+    snapshot.reportCopyDiagnostic(node, 'ADAPTER_THROW', cause);
     return adapterFailure(node.path);
   }
   if (!result.ok) {
-    snapshot.reportCopyDiagnostic(node, "INVALID_RESULT");
+    snapshot.reportCopyDiagnostic(node, 'INVALID_RESULT');
     return adapterFailure(node.path);
   }
   return result;
@@ -328,20 +302,18 @@ function encodeProjectedJsonValue(
   activeAncestors: Set<object>,
 ): EncodeResult {
   if (value === null) {
-    return encodeSuccess("null");
+    return encodeSuccess('null');
   }
-  if (typeof value === "boolean") {
-    return encodeSuccess(value ? "true" : "false");
+  if (typeof value === 'boolean') {
+    return encodeSuccess(value ? 'true' : 'false');
   }
-  if (typeof value === "string") {
+  if (typeof value === 'string') {
     return encodeSuccess(quote(value));
   }
-  if (typeof value === "number") {
-    return Number.isFinite(value)
-      ? encodeSuccess(String(value))
-      : nonJsonFailure(path);
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? encodeSuccess(String(value)) : nonJsonFailure(path);
   }
-  if (typeof value !== "object") {
+  if (typeof value !== 'object') {
     return nonJsonFailure(path);
   }
   if (activeAncestors.has(value)) {
@@ -353,15 +325,8 @@ function encodeProjectedJsonValue(
       const encoded: string[] = [];
       for (let index = 0; index < value.length; index += 1) {
         const childPath = appendIndexPath(path, index);
-        const descriptor = Object.getOwnPropertyDescriptor(
-          value,
-          String(index),
-        );
-        if (
-          descriptor === undefined ||
-          !descriptor.enumerable ||
-          !("value" in descriptor)
-        ) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
           return nonJsonFailure(childPath);
         }
         const result = encodeProjectedJsonValue(
@@ -375,7 +340,7 @@ function encodeProjectedJsonValue(
         }
         encoded.push(result.text);
       }
-      return encodeCollection("[", "]", encoded, depth);
+      return encodeCollection('[', ']', encoded, depth);
     }
 
     const prototype = Object.getPrototypeOf(value);
@@ -388,7 +353,7 @@ function encodeProjectedJsonValue(
       if (descriptor === undefined || !descriptor.enumerable) {
         continue;
       }
-      if (typeof key !== "string" || !("value" in descriptor)) {
+      if (typeof key !== 'string' || !('value' in descriptor)) {
         return nonJsonFailure(path);
       }
       const childPath = appendPropertyPath(path, key);
@@ -403,7 +368,7 @@ function encodeProjectedJsonValue(
       }
       encoded.push(`${quote(key)}: ${result.text}`);
     }
-    return encodeCollection("{", "}", encoded, depth);
+    return encodeCollection('{', '}', encoded, depth);
   } finally {
     activeAncestors.delete(value);
   }
@@ -413,7 +378,7 @@ function readProjection(node: ResolvedNode):
   | { readonly ok: true; readonly project?: (value: unknown) => unknown }
   | {
       readonly ok: false;
-      readonly diagnosticCode: AdapterDiagnostic["code"];
+      readonly diagnosticCode: AdapterDiagnostic['code'];
       readonly cause?: unknown;
     } {
   try {
@@ -421,11 +386,11 @@ function readProjection(node: ResolvedNode):
     if (project === undefined) {
       return { ok: true };
     }
-    return typeof project === "function"
+    return typeof project === 'function'
       ? { ok: true, project }
-      : { ok: false, diagnosticCode: "INVALID_RESULT" };
+      : { ok: false, diagnosticCode: 'INVALID_RESULT' };
   } catch (cause) {
-    return { ok: false, diagnosticCode: "ADAPTER_THROW", cause };
+    return { ok: false, diagnosticCode: 'ADAPTER_THROW', cause };
   }
 }
 
@@ -437,16 +402,13 @@ function encodeReadable(
   activeValues: readonly ActiveSemanticValue[],
 ): EncodeResult {
   const presentation = node.presentation;
-  if (presentation.status === "reference") {
-    const label =
-      presentation.referenceKind === "circular" ? "Circular" : "Shared";
-    return encodeSuccess(
-      `[${label} → ${formatDocumentPath(presentation.target)}]`,
-    );
+  if (presentation.status === 'reference') {
+    const label = presentation.referenceKind === 'circular' ? 'Circular' : 'Shared';
+    return encodeSuccess(`[${label} → ${formatDocumentPath(presentation.target)}]`);
   }
-  if (node.documentKind === "invalid") {
+  if (node.documentKind === 'invalid') {
     return encodeFailure(
-      "COPY_NOT_SUPPORTED",
+      'COPY_NOT_SUPPORTED',
       node.path,
       `Copy is not supported at ${formatDocumentPath(node.path)}.`,
     );
@@ -459,23 +421,16 @@ function encodeReadable(
     const adapterId = node.adapterId;
     if (
       activeValues.some(
-        (active) =>
-          active.adapterId === adapterId && Object.is(active.value, node.value),
+        (active) => active.adapterId === adapterId && Object.is(active.value, node.value),
       )
     ) {
-      snapshot.reportCopyDiagnostic(node, "INVALID_RESULT");
+      snapshot.reportCopyDiagnostic(node, 'INVALID_RESULT');
       return adapterFailure(node.path);
     }
     activeValues = [...activeValues, { adapterId, value: node.value }];
   }
-  if (node.documentKind === "collection") {
-    return encodeReadableCollection(
-      snapshot,
-      node,
-      depth,
-      options,
-      activeValues,
-    );
+  if (node.documentKind === 'collection') {
+    return encodeReadableCollection(snapshot, node, depth, options, activeValues);
   }
   return encodeReadableScalar(node, depth, options);
 }
@@ -488,7 +443,7 @@ function encodeReadableCollection(
   activeValues: readonly ActiveSemanticValue[],
 ): EncodeResult {
   const children = snapshot.children(node);
-  if (node.documentKind !== "collection") {
+  if (node.documentKind !== 'collection') {
     return encodeReadable(snapshot, node, depth, options, activeValues);
   }
 
@@ -496,52 +451,40 @@ function encodeReadableCollection(
   // built-in은 capability로 판정하고, consumer collection은 실제 index child가
   // 있을 때만 array로 본다. 빈 collection의 공진리 array 오인을 막는다.
   const isArrayLike =
-    collectionCapability === "array" ||
-    collectionCapability === "indexed" ||
+    collectionCapability === 'array' ||
+    collectionCapability === 'indexed' ||
     (collectionCapability === undefined &&
       children.length > 0 &&
-      children.every((child) => child.segment.kind === "index"));
+      children.every((child) => child.segment.kind === 'index'));
   const encoded: string[] = [];
   for (const child of children) {
-    const result = encodeReadable(
-      snapshot,
-      child.node,
-      depth + 1,
-      options,
-      activeValues,
-    );
+    const result = encodeReadable(snapshot, child.node, depth + 1, options, activeValues);
     if (!result.ok) {
       return result;
     }
-    encoded.push(
-      isArrayLike
-        ? result.text
-        : `${quote(child.segment.label)}: ${result.text}`,
-    );
+    encoded.push(isArrayLike ? result.text : `${quote(child.segment.label)}: ${result.text}`);
   }
 
   const container = encodeCollection(
-    isArrayLike ? "[" : "{",
-    isArrayLike ? "]" : "}",
+    isArrayLike ? '[' : '{',
+    isArrayLike ? ']' : '}',
     encoded,
     depth,
   );
   if (
     !container.ok ||
-    node.compiledAdapter?.builtIn?.strictJson === "array" ||
-    node.compiledAdapter?.builtIn?.strictJson === "object"
+    node.compiledAdapter?.builtIn?.strictJson === 'array' ||
+    node.compiledAdapter?.builtIn?.strictJson === 'object'
   ) {
     return container;
   }
   const presentation = node.presentation;
-  if (presentation.status === "reference") {
+  if (presentation.status === 'reference') {
     return encodeSuccess(
-      `[${presentation.referenceKind === "circular" ? "Circular" : "Shared"} → ${formatDocumentPath(presentation.target)}]`,
+      `[${presentation.referenceKind === 'circular' ? 'Circular' : 'Shared'} → ${formatDocumentPath(presentation.target)}]`,
     );
   }
-  return encodeSuccess(
-    `[${presentation.typeLabel} ${presentation.summary}] ${container.text}`,
-  );
+  return encodeSuccess(`[${presentation.typeLabel} ${presentation.summary}] ${container.text}`);
 }
 
 function encodeReadableScalar(
@@ -552,22 +495,19 @@ function encodeReadableScalar(
   const strictJsonCapability = node.compiledAdapter?.builtIn?.strictJson;
   if (isJsonScalarCapability(strictJsonCapability)) {
     // strict-json과 달리 readable은 JSON text 제약이 없으므로 -0을 부호 그대로 보존한다.
-    if (strictJsonCapability === "number" && Object.is(node.value, -0)) {
-      return encodeSuccess("-0");
+    if (strictJsonCapability === 'number' && Object.is(node.value, -0)) {
+      return encodeSuccess('-0');
     }
     return encodeJsonScalar(node, strictJsonCapability);
   }
-  if (node.presentation.status === "reference") {
+  if (node.presentation.status === 'reference') {
     return encodeSuccess(
-      `[${node.presentation.referenceKind === "circular" ? "Circular" : "Shared"} → ${formatDocumentPath(node.presentation.target)}]`,
+      `[${node.presentation.referenceKind === 'circular' ? 'Circular' : 'Shared'} → ${formatDocumentPath(node.presentation.target)}]`,
     );
   }
 
   let text = `[${node.presentation.typeLabel} ${node.presentation.summary}]`;
-  if (
-    options.includeExpandedDetails !== true ||
-    node.compiledAdapter?.exposeRaw === false
-  ) {
+  if (options.includeExpandedDetails !== true || node.compiledAdapter?.exposeRaw === false) {
     return encodeSuccess(text);
   }
 
@@ -575,27 +515,19 @@ function encodeReadableScalar(
   if (node.presentation.detail !== undefined) {
     details.push(`detail: ${node.presentation.detail}`);
   }
-  if (
-    node.compiledAdapter?.builtIn?.detail === "function" &&
-    typeof node.value === "function"
-  ) {
+  if (node.compiledAdapter?.builtIn?.detail === 'function' && typeof node.value === 'function') {
     try {
       details.push(`source: ${Function.prototype.toString.call(node.value)}`);
     } catch {
       // 선택적 detail 확장이 실패하면 안전한 semantic summary만 유지한다.
     }
   }
-  if (
-    node.compiledAdapter?.builtIn?.detail === "error" &&
-    node.value instanceof Error
-  ) {
+  if (node.compiledAdapter?.builtIn?.detail === 'error' && node.value instanceof Error) {
     try {
-      const stack = Object.getOwnPropertyDescriptor(node.value, "stack");
+      const stack = Object.getOwnPropertyDescriptor(node.value, 'stack');
       const stackValue =
-        stack !== undefined && "value" in stack
-          ? stack.value
-          : stack?.get?.call(node.value);
-      if (typeof stackValue === "string") {
+        stack !== undefined && 'value' in stack ? stack.value : stack?.get?.call(node.value);
+      if (typeof stackValue === 'string') {
         details.push(`stack: ${stackValue}`);
       }
     } catch {
@@ -603,14 +535,14 @@ function encodeReadableScalar(
     }
   }
   if (details.length > 0) {
-    text += `\n${details.map((detail) => `${indent(depth + 1)}${detail}`).join("\n")}`;
+    text += `\n${details.map((detail) => `${indent(depth + 1)}${detail}`).join('\n')}`;
   }
   return encodeSuccess(text);
 }
 
 function encodeCollection(
-  open: "[" | "{",
-  close: "]" | "}",
+  open: '[' | '{',
+  close: ']' | '}',
   values: readonly string[],
   depth: number,
 ): EncodeResult {
@@ -618,28 +550,25 @@ function encodeCollection(
     return encodeSuccess(`${open}${close}`);
   }
   return encodeSuccess(
-    `${open}\n${values.map((value) => `${indent(depth + 1)}${value}`).join(",\n")}\n${indent(depth)}${close}`,
+    `${open}\n${values.map((value) => `${indent(depth + 1)}${value}`).join(',\n')}\n${indent(depth)}${close}`,
   );
 }
 
 function formatDocumentPath(path: DocumentPath): string {
-  return path.reduce<string>(
-    (formatted, segment) => formatted + formatPathSegment(segment),
-    "$",
-  );
+  return path.reduce<string>((formatted, segment) => formatted + formatPathSegment(segment), '$');
 }
 
 function formatPathSegment(segment: DocumentPathSegment): string {
   switch (segment.kind) {
-    case "property":
+    case 'property':
       return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(segment.key)
         ? `.${segment.key}`
         : `[${quote(segment.key)}]`;
-    case "index":
+    case 'index':
       return `[${segment.index}]`;
-    case "symbol":
+    case 'symbol':
       return `[@symbol:${quote(segment.id)}:${quote(segment.label)}]`;
-    case "entry":
+    case 'entry':
       return `[@entry:${quote(segment.adapterId)}:${quote(segment.id)}:${quote(segment.label)}]`;
   }
 }
@@ -649,21 +578,18 @@ function quote(value: string): string {
 }
 
 function indent(depth: number): string {
-  return "  ".repeat(depth);
+  return '  '.repeat(depth);
 }
 
 function appendIndexPath(path: DocumentPath, index: number): DocumentPath {
   return Object.freeze([
     ...path,
-    Object.freeze({ kind: "index" as const, index, label: String(index) }),
+    Object.freeze({ kind: 'index' as const, index, label: String(index) }),
   ]);
 }
 
 function appendPropertyPath(path: DocumentPath, key: string): DocumentPath {
-  return Object.freeze([
-    ...path,
-    Object.freeze({ kind: "property" as const, key, label: key }),
-  ]);
+  return Object.freeze([...path, Object.freeze({ kind: 'property' as const, key, label: key })]);
 }
 
 function isConsumerAdapter(
@@ -680,16 +606,16 @@ function isJsonScalarCapability(
   capability: StrictJsonCapability | undefined,
 ): capability is JsonScalarCapability {
   return (
-    capability === "null" ||
-    capability === "boolean" ||
-    capability === "string" ||
-    capability === "number"
+    capability === 'null' ||
+    capability === 'boolean' ||
+    capability === 'string' ||
+    capability === 'number'
   );
 }
 
 function nonJsonFailure(path: DocumentPath): EncodeResult {
   return encodeFailure(
-    "NON_JSON_VALUE",
+    'NON_JSON_VALUE',
     path,
     `Value at ${formatDocumentPath(path)} is not strict JSON.`,
   );
@@ -697,7 +623,7 @@ function nonJsonFailure(path: DocumentPath): EncodeResult {
 
 function adapterFailure(path: DocumentPath): EncodeResult {
   return encodeFailure(
-    "ADAPTER_FAILURE",
+    'ADAPTER_FAILURE',
     path,
     `Adapter copy failed at ${formatDocumentPath(path)}.`,
   );
@@ -707,11 +633,7 @@ function encodeSuccess(text: string): EncodeResult {
   return { ok: true, text };
 }
 
-function encodeFailure(
-  code: CopyFailureCode,
-  path: DocumentPath,
-  message: string,
-): EncodeResult {
+function encodeFailure(code: CopyFailureCode, path: DocumentPath, message: string): EncodeResult {
   return { ok: false, code, path, message };
 }
 

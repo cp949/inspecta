@@ -1,5 +1,5 @@
-import type { DocumentPathSegment } from "../valueAdapters/types.js";
-import type { ResolvedChild } from "../valueAdapters/internalTypes.js";
+import type { DocumentPathSegment } from '../valueAdapters/types.js';
+import type { ResolvedChild } from '../valueAdapters/internalTypes.js';
 import type {
   ChildAccess,
   ChildAccessContinuation,
@@ -7,7 +7,7 @@ import type {
   ChildAccessResult,
   ChildAccessWorkBudget,
   PerformanceGrade,
-} from "./types.js";
+} from './types.js';
 
 export interface IndexedChildSource {
   readonly exactCount: number;
@@ -27,37 +27,30 @@ export interface SequentialChildSource {
 
 export function createEagerChildAccess(
   children: readonly ResolvedChild[],
-  performanceGrade: PerformanceGrade = "eager-fallback",
+  performanceGrade: PerformanceGrade = 'eager-fallback',
 ): ChildAccess {
   const frozen = Object.freeze([...children]) as readonly ResolvedChild[];
   return Object.freeze({
     performanceGrade,
     exactCount: frozen.length,
     request(request: ChildAccessRequest) {
-      if (request.type === "range") {
+      if (request.type === 'range') {
         return complete(
-          frozen.slice(
-            normalizeStart(request.start),
-            rangeEnd(request, frozen.length),
-          ),
+          frozen.slice(normalizeStart(request.start), rangeEnd(request, frozen.length)),
         );
       }
-      const child = frozen.find((candidate) =>
-        sameSegment(candidate.segment, request.segment),
-      );
+      const child = frozen.find((candidate) => sameSegment(candidate.segment, request.segment));
       return complete(child === undefined ? [] : [child]);
     },
   });
 }
 
-export function createIndexedChildAccess(
-  source: IndexedChildSource,
-): ChildAccess {
+export function createIndexedChildAccess(source: IndexedChildSource): ChildAccess {
   return Object.freeze({
-    performanceGrade: "bounded-random" as const,
+    performanceGrade: 'bounded-random' as const,
     exactCount: source.exactCount,
     request(request: ChildAccessRequest) {
-      if (request.type === "locate") {
+      if (request.type === 'locate') {
         const index = numericSegment(request.segment);
         if (index === undefined || index >= source.exactCount) {
           return complete([]);
@@ -69,7 +62,7 @@ export function createIndexedChildAccess(
       const children: ResolvedChild[] = [];
       for (let index = start; index < end; index += 1) {
         const child = readIndexed(source, index);
-        if (child.status === "complete" && child.children.length === 0) {
+        if (child.status === 'complete' && child.children.length === 0) {
           return child;
         }
         children.push(child.children[0]!);
@@ -79,17 +72,14 @@ export function createIndexedChildAccess(
   });
 }
 
-export function createSequentialChildAccess(
-  source: SequentialChildSource,
-): ChildAccess {
+export function createSequentialChildAccess(source: SequentialChildSource): ChildAccess {
   return Object.freeze({
-    performanceGrade: "bounded-sequential" as const,
+    performanceGrade: 'bounded-sequential' as const,
     exactCount: source.exactCount,
     request(request: ChildAccessRequest, budget: ChildAccessWorkBudget) {
       if (
-        request.type === "range" &&
-        (rangeEnd(request, source.exactCount) <=
-          normalizeStart(request.start) ||
+        request.type === 'range' &&
+        (rangeEnd(request, source.exactCount) <= normalizeStart(request.start) ||
           normalizeStart(request.start) >= source.exactCount)
       ) {
         return complete([]);
@@ -126,20 +116,19 @@ function continueCursor(
       return complete(children);
     }
     const matched =
-      request.type === "range"
-        ? nextIndex >= normalizeStart(request.start) &&
-          nextIndex < rangeEnd(request)
+      request.type === 'range'
+        ? nextIndex >= normalizeStart(request.start) && nextIndex < rangeEnd(request)
         : sameSegment(child.segment, request.segment);
     nextIndex += 1;
     if (matched) {
       children.push(child);
-      if (request.type === "locate" || nextIndex >= rangeEnd(request)) {
+      if (request.type === 'locate' || nextIndex >= rangeEnd(request)) {
         return complete(children);
       }
     }
   }
   return {
-    status: "pending",
+    status: 'pending',
     children: Object.freeze(children),
     continuation: Object.freeze({
       continue(nextBudget) {
@@ -168,7 +157,7 @@ function readIndexed(source: IndexedChildSource, index: number): ChildAccessResu
 
 function complete(children: readonly ResolvedChild[]): ChildAccessResult {
   return Object.freeze({
-    status: "complete" as const,
+    status: 'complete' as const,
     children: Object.freeze([...children]) as readonly ResolvedChild[],
   });
 }
@@ -178,7 +167,7 @@ function normalizeStart(start: number): number {
 }
 
 function rangeEnd(
-  request: Extract<ChildAccessRequest, { readonly type: "range" }>,
+  request: Extract<ChildAccessRequest, { readonly type: 'range' }>,
   max = Number.MAX_SAFE_INTEGER,
 ): number {
   if (!Number.isInteger(request.count) || request.count <= 0) {
@@ -188,38 +177,27 @@ function rangeEnd(
 }
 
 function normalizeBudget(budget: ChildAccessWorkBudget): number {
-  return Number.isInteger(budget.maxSteps) && budget.maxSteps > 0
-    ? budget.maxSteps
-    : 0;
+  return Number.isInteger(budget.maxSteps) && budget.maxSteps > 0 ? budget.maxSteps : 0;
 }
 
 function numericSegment(segment: DocumentPathSegment): number | undefined {
-  return segment.kind === "index" &&
-    Number.isInteger(segment.index) &&
-    segment.index >= 0
+  return segment.kind === 'index' && Number.isInteger(segment.index) && segment.index >= 0
     ? segment.index
     : undefined;
 }
 
-function sameSegment(
-  left: DocumentPathSegment,
-  right: DocumentPathSegment,
-): boolean {
+function sameSegment(left: DocumentPathSegment, right: DocumentPathSegment): boolean {
   if (left.kind !== right.kind) {
     return false;
   }
   switch (left.kind) {
-    case "property":
-      return right.kind === "property" && left.key === right.key;
-    case "symbol":
-      return right.kind === "symbol" && left.id === right.id;
-    case "index":
-      return right.kind === "index" && left.index === right.index;
-    case "entry":
-      return (
-        right.kind === "entry" &&
-        left.adapterId === right.adapterId &&
-        left.id === right.id
-      );
+    case 'property':
+      return right.kind === 'property' && left.key === right.key;
+    case 'symbol':
+      return right.kind === 'symbol' && left.id === right.id;
+    case 'index':
+      return right.kind === 'index' && left.index === right.index;
+    case 'entry':
+      return right.kind === 'entry' && left.adapterId === right.adapterId && left.id === right.id;
   }
 }

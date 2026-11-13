@@ -50,9 +50,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
         records.push({
           status: Array.from(viewer?.querySelectorAll('[role="status"]') ?? []).filter(visible)
             .length,
-          cancel: Array.from(viewer?.querySelectorAll('button[aria-label="Cancel change"]') ?? []).filter(
-            visible,
-          ).length,
+          cancel: Array.from(
+            viewer?.querySelectorAll('button[aria-label="Cancel change"]') ?? [],
+          ).filter(visible).length,
           treeTabZero: Array.from(
             tree?.querySelectorAll('[role="treeitem"][tabindex="0"]') ?? [],
           ).filter(visible).length,
@@ -60,7 +60,8 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
       };
       const viewer = document.querySelector('.inspecta-react');
       const observer = new MutationObserver(sample);
-      if (viewer !== null) observer.observe(viewer, { attributes: true, childList: true, subtree: true });
+      if (viewer !== null)
+        observer.observe(viewer, { attributes: true, childList: true, subtree: true });
       Object.assign(window, {
         __readAsyncInvariantCounts: () => {
           sample();
@@ -80,10 +81,14 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
 
     const fallback = page.getByRole('button', { name: 'Cancel change' });
     await expect(fallback).toHaveCount(1);
-    expect(await fallback.evaluate((button) => button.closest('[role="tree"]') === null)).toBe(true);
+    expect(await fallback.evaluate((button) => button.closest('[role="tree"]') === null)).toBe(
+      true,
+    );
     await expect(page.locator('[data-pending-origin-identity="retained"]')).toHaveCount(1);
     await expect(page.locator('[data-pending-origin-identity="retained"]')).toBeHidden();
-    await expect(page.locator('[role="tree"] [role="treeitem"][tabindex="0"]:visible')).toHaveCount(1);
+    await expect(page.locator('[role="tree"] [role="treeitem"][tabindex="0"]:visible')).toHaveCount(
+      1,
+    );
 
     await page.getByRole('button', { name: /^nested.*expand/ }).click();
 
@@ -147,7 +152,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     await expect(retained).toBeHidden();
     const fallback = page.getByRole('button', { name: 'Cancel change' });
     await expect(fallback).toHaveCount(1);
-    expect(await fallback.evaluate((button) => button.closest('[role="tree"]') === null)).toBe(true);
+    expect(await fallback.evaluate((button) => button.closest('[role="tree"]') === null)).toBe(
+      true,
+    );
 
     await page.evaluate(() => window.__rejectChange?.('다시 확인'));
 
@@ -161,7 +168,6 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     await expect(retained).toBeFocused();
     await expect(page.getByRole('alert')).toHaveText(/다시 확인/);
   });
-
 
   test('object-add pending form은 path-local polite status를 노출한다', async ({ page }) => {
     await page.goto('/async-change.html');
@@ -211,7 +217,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     await expect(itemA).toBeFocused();
   });
 
-  test('mount된 숨은 target으로 imperative 이동하면 조상을 펼치고 유일한 visible tab owner에 focus한다', async ({ page }) => {
+  test('mount된 숨은 target으로 imperative 이동하면 조상을 펼치고 유일한 visible tab owner에 focus한다', async ({
+    page,
+  }) => {
     await page.goto('/async-change.html');
     const child = page.getByRole('treeitem', { name: /^child Number 2/ });
     await child.focus();
@@ -221,13 +229,20 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
 
     await page.evaluate(() => window.__focusNestedChild?.());
 
-    await expect(page.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     await expect(child).toBeVisible();
     await expect(child).toBeFocused();
-    await expect(page.locator('[role="tree"] [role="treeitem"][tabindex="0"]:visible')).toHaveCount(1);
+    await expect(page.locator('[role="tree"] [role="treeitem"][tabindex="0"]:visible')).toHaveCount(
+      1,
+    );
   });
 
-  test('숨은 nested immediate remove reject는 ancestry와 path-local alert/focus를 복구한다', async ({ page }) => {
+  test('숨은 nested immediate remove reject는 ancestry와 path-local alert/focus를 복구한다', async ({
+    page,
+  }) => {
     await page.goto('/async-change.html');
     const child = page.getByRole('treeitem', { name: /^child Number 2/ });
     await child.focus();
@@ -237,7 +252,10 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
 
     await page.evaluate(() => window.__rejectChange?.('삭제 거부'));
 
-    await expect(page.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     await expect(child).toBeVisible();
     await expect(child).toBeFocused();
     await expect(child.getByRole('alert')).toHaveText(/삭제 거부/);
@@ -297,7 +315,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
         'false',
       );
       await expect(focused).toBeFocused();
-      await expect(primaryTree(page).locator('[role="treeitem"][tabindex="0"]:visible')).toHaveCount(1);
+      await expect(
+        primaryTree(page).locator('[role="treeitem"][tabindex="0"]:visible'),
+      ).toHaveCount(1);
     });
   }
 
@@ -370,7 +390,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     });
   }
 
-  test('terminal dismiss click과 recovery commit 사이의 외부 focus를 보존한다', async ({ page }) => {
+  test('terminal dismiss click과 recovery commit 사이의 외부 focus를 보존한다', async ({
+    page,
+  }) => {
     await page.goto('/async-change.html');
     const tree = primaryTree(page);
     const child = tree.getByRole('treeitem', { name: /^child Number 2/ });
@@ -474,7 +496,9 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     await expect(outside).toBeFocused();
 
     await page.reload();
-    await primaryTree(page).getByRole('button', { name: /^Delete child/ }).click();
+    await primaryTree(page)
+      .getByRole('button', { name: /^Delete child/ })
+      .click();
     await page.evaluate(() => window.__publishExpectedEcho?.());
     await page.evaluate(() => window.__showSecondViewer?.());
     const otherViewerItem = page
@@ -543,9 +567,7 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
     await expect(page.locator('.inspecta-react')).not.toHaveAttribute('aria-busy', 'true');
   });
 
-  test('accepted remove는 사라진 origin 대신 생존 조상으로 focus를 복구한다', async ({
-    page,
-  }) => {
+  test('accepted remove는 사라진 origin 대신 생존 조상으로 focus를 복구한다', async ({ page }) => {
     await page.goto('/async-change.html');
     const root = page.getByRole('treeitem', { name: /^root Object/ });
     const itemA = page.getByRole('treeitem', { name: /^a Number 1/ });

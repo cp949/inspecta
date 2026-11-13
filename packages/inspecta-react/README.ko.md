@@ -15,11 +15,11 @@ pnpm add @cp949/inspecta-react
 React와 react-dom `^18.0.0 || ^19.0.0`이 peer dependency입니다. 스타일은 자동 주입되지 않으므로 CSS를 직접 import합니다.
 
 ```tsx
-import Inspecta from "@cp949/inspecta-react";
-import "@cp949/inspecta-react/index.css";
+import Inspecta from '@cp949/inspecta-react';
+import '@cp949/inspecta-react/index.css';
 
 export function App() {
-  return <Inspecta value={{ hello: "world", count: 1n }} />;
+  return <Inspecta value={{ hello: 'world', count: 1n }} />;
 }
 ```
 
@@ -28,7 +28,7 @@ export function App() {
 `Inspecta`는 원본을 직접 변경하지 않습니다. 편집 결과로 immutable replacement를 만들며, 소비자가 새 controlled `value`로 반영해야 합니다.
 
 ```tsx
-const [value, setValue] = useState({ user: { name: "Kim" } });
+const [value, setValue] = useState({ user: { name: 'Kim' } });
 
 <Inspecta value={value} onChange={(event) => setValue(event.nextRoot)} />;
 ```
@@ -48,18 +48,16 @@ class 인스턴스에는 `forClass`를 사용하고, 소비자가 정의한 type
 ```tsx
 type Point = readonly [number, number];
 
-const pointAdapter = valueAdapter("point")
+const pointAdapter = valueAdapter('point')
   .when(
     (value): value is Point =>
-      Array.isArray(value) &&
-      value.length === 2 &&
-      value.every((item) => typeof item === "number"),
+      Array.isArray(value) && value.length === 2 && value.every((item) => typeof item === 'number'),
   )
   .scalar((point) => ({
-    kind: "point",
-    typeLabel: "Point",
-    summary: "(" + point[0] + ", " + point[1] + ")",
-    tone: "number",
+    kind: 'point',
+    typeLabel: 'Point',
+    summary: '(' + point[0] + ', ' + point[1] + ')',
+    tone: 'number',
   }))
   .build();
 

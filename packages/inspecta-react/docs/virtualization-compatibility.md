@@ -59,12 +59,12 @@ benchmark는 browser validation에서 실행해 표에 실제 결과를 기록�
 
 ## 소비자 리스팅 실행 결과 (최초 실행 2026-08-31, 정정 후 재실행 2026-08-31)
 
-| 항목                    | React 18 (`18.3.1`) | React 19 (`19.2.8`)  |
-| ----------------------- | -------------------- | -------------------- |
-| ESM SSR+hydrate(`smoke-esm.mjs`) | **PASS**(정정 후, 아래 이력 참고) | **PASS**(정정 후, 아래 이력 참고) |
-| CJS SSR(`smoke-cjs.cjs`)         | PASS                 | PASS                 |
-| DTS valid(`tsconfig.valid.json`)   | PASS               | PASS                 |
-| DTS invalid(`tsconfig.invalid.json`) | PASS(기대한 두 진단 모두 발생) | PASS(기대한 두 진단 모두 발생) |
+| 항목                                 | React 18 (`18.3.1`)               | React 19 (`19.2.8`)               |
+| ------------------------------------ | --------------------------------- | --------------------------------- |
+| ESM SSR+hydrate(`smoke-esm.mjs`)     | **PASS**(정정 후, 아래 이력 참고) | **PASS**(정정 후, 아래 이력 참고) |
+| CJS SSR(`smoke-cjs.cjs`)             | PASS                              | PASS                              |
+| DTS valid(`tsconfig.valid.json`)     | PASS                              | PASS                              |
+| DTS invalid(`tsconfig.invalid.json`) | PASS(기대한 두 진단 모두 발생)    | PASS(기대한 두 진단 모두 발생)    |
 
 **ESM SSR+hydrate: 최초 FAIL → 근본 원인 정정 → PASS 이력**
 
@@ -138,15 +138,15 @@ import)를 production build한 뒤 `vite preview`로 정적 서빙**한다. 이 
 산출물을 Chrome83에서 실행 검증했다** — 검증 기준에
 없는 이 저장소 고유의 gap을 이 판단으로 메웠다.
 
-| 항목                                             | 값                                                                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| 대상 페이지                                      | `virtual-dist.html?mode=...`(`browser-test/fixtures/virtual-dist.tsx` production build, `browser-test/vite.chrome83.config.ts`) |
-| 확인 항목                                        | 아래 case별 표 참고(initial virtual render, real scroll, expansion, Arrow/Home/End/type-ahead, dynamic measurement fallback, search/reference/imperative offscreen navigation, single activation) |
-| 실행 여부                                        | 실행함(연속 4회 재현, 전부 12/12 PASS)                                                                              |
-| 실행일(KST)                                      | 2026-08-31 08:09:08 KST                                                                                             |
-| 환경(Podman 이미지, 고정 Chromium 버전)          | image `localhost/inspecta-react-chrome83:latest`, digest `sha256:3e374f21e6c7c77e83211cceb3cc12beed8db619e4ff99379de1cfdd56586308`, Chromium `83.0.4103.116`(Debian buster/10.13), Node `v24.12.0`, pnpm `11.23.0`(Podman `3.4.4`, host WSL2) |
-| 최종 product commit/tree                         | HEAD `c88b4966ea101722503916d2f4d76f6045b4c9e1`(browser validation working tree, 이 실행 시점 기준 미커밋 diff는 이 문서에 나열된 신규/변경 파일과 동일) |
-| 결과                                             | 전체 PASS(아래 case별 표)                                                                                           |
+| 항목                                    | 값                                                                                                                                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 대상 페이지                             | `virtual-dist.html?mode=...`(`browser-test/fixtures/virtual-dist.tsx` production build, `browser-test/vite.chrome83.config.ts`)                                                                                                               |
+| 확인 항목                               | 아래 case별 표 참고(initial virtual render, real scroll, expansion, Arrow/Home/End/type-ahead, dynamic measurement fallback, search/reference/imperative offscreen navigation, single activation)                                             |
+| 실행 여부                               | 실행함(연속 4회 재현, 전부 12/12 PASS)                                                                                                                                                                                                        |
+| 실행일(KST)                             | 2026-08-31 08:09:08 KST                                                                                                                                                                                                                       |
+| 환경(Podman 이미지, 고정 Chromium 버전) | image `localhost/inspecta-react-chrome83:latest`, digest `sha256:3e374f21e6c7c77e83211cceb3cc12beed8db619e4ff99379de1cfdd56586308`, Chromium `83.0.4103.116`(Debian buster/10.13), Node `v24.12.0`, pnpm `11.23.0`(Podman `3.4.4`, host WSL2) |
+| 최종 product commit/tree                | HEAD `c88b4966ea101722503916d2f4d76f6045b4c9e1`(browser validation working tree, 이 실행 시점 기준 미커밋 diff는 이 문서에 나열된 신규/변경 파일과 동일)                                                                                      |
+| 결과                                    | 전체 PASS(아래 case별 표)                                                                                                                                                                                                                     |
 
 실행 커맨드(재현 가능):
 
@@ -168,20 +168,20 @@ podman run --rm --network host --userns=keep-id --user "$(id -u):$(id -g)" \
 찾지 못해 bind-mount된 저장소 루트에 `.cache/fontconfig/*`를 생성한다(실측,
 `git status`에 매번 나타남) — 커밋 오염을 막기 위해 반드시 포함한다.
 
-| case                                                                            | expected                                                       | actual                                                        | PASS/FAIL | evidence path |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- | --------- | ------------- |
-| initial virtual render                                                          | mounted treeitem ≤ 64                                          | ≤ 64 확인                                                        | PASS      | `browser-test/chrome83-virtual.spec.ts:51` |
-| real scroll                                                                     | scrollTop 이동 후 이전과 다른 row가 mount                        | 다른 row로 교체됨                                                  | PASS      | `browser-test/chrome83-virtual.spec.ts:57` |
-| expansion                                                                       | canonical object를 접었다 펼치면 자식 row가 사라졌다 재등장       | aria-expanded/자식 row 존재가 정확히 토글됨                        | PASS      | `browser-test/chrome83-virtual.spec.ts:69` |
-| Arrow                                                                           | ArrowDown으로 root→첫 자식 focus 이동, tabindex=0                | 이동·tabindex 확인                                                | PASS      | `browser-test/chrome83-virtual.spec.ts:92` |
-| Home                                                                            | offscreen(90000) 이동 뒤 Home으로 root 복귀                       | root로 복귀                                                       | PASS      | `browser-test/chrome83-virtual.spec.ts:104` |
-| End                                                                             | End로 offscreen 마지막 항목(99999)까지 이동                       | 99999에 focus, scrollTop>0                                       | PASS      | `browser-test/chrome83-virtual.spec.ts:113` |
-| type-ahead                                                                      | 서로 다른 문자("8","1") 연속 입력이 buffer로 누적돼 "81"에 도달   | 81에 focus                                                       | PASS      | `browser-test/chrome83-virtual.spec.ts:126` |
-| dynamic measurement fallback                                                    | ResizeObserver 실측 후에도 anchor(label/inset) 보존               | label 동일, inset 오차 <1px                                       | PASS      | `browser-test/chrome83-virtual.spec.ts:142` |
-| search offscreen navigation                                                     | 검색으로 90000에 focus, selection 1회                             | focus·selection 1 확인                                           | PASS      | `browser-test/chrome83-virtual.spec.ts:170` |
-| reference offscreen navigation                                                  | reference 클릭 시 canonical target으로 scroll 후 focus            | canonical에 focus                                                | PASS      | `browser-test/chrome83-virtual.spec.ts:181` |
-| imperative offscreen navigation                                                 | `expandAndFocusPath`로 90000에 focus, selection 1회               | focus·selection 1 확인                                           | PASS      | `browser-test/chrome83-virtual.spec.ts:189` |
-| single activation                                                               | tabIndex=0 row가 항상 하나, keydown activation 1회 전달            | tabindex=0 row 1개 유지, selection 1                              | PASS      | `browser-test/chrome83-virtual.spec.ts:200` |
+| case                            | expected                                                        | actual                                      | PASS/FAIL | evidence path                               |
+| ------------------------------- | --------------------------------------------------------------- | ------------------------------------------- | --------- | ------------------------------------------- |
+| initial virtual render          | mounted treeitem ≤ 64                                           | ≤ 64 확인                                   | PASS      | `browser-test/chrome83-virtual.spec.ts:51`  |
+| real scroll                     | scrollTop 이동 후 이전과 다른 row가 mount                       | 다른 row로 교체됨                           | PASS      | `browser-test/chrome83-virtual.spec.ts:57`  |
+| expansion                       | canonical object를 접었다 펼치면 자식 row가 사라졌다 재등장     | aria-expanded/자식 row 존재가 정확히 토글됨 | PASS      | `browser-test/chrome83-virtual.spec.ts:69`  |
+| Arrow                           | ArrowDown으로 root→첫 자식 focus 이동, tabindex=0               | 이동·tabindex 확인                          | PASS      | `browser-test/chrome83-virtual.spec.ts:92`  |
+| Home                            | offscreen(90000) 이동 뒤 Home으로 root 복귀                     | root로 복귀                                 | PASS      | `browser-test/chrome83-virtual.spec.ts:104` |
+| End                             | End로 offscreen 마지막 항목(99999)까지 이동                     | 99999에 focus, scrollTop>0                  | PASS      | `browser-test/chrome83-virtual.spec.ts:113` |
+| type-ahead                      | 서로 다른 문자("8","1") 연속 입력이 buffer로 누적돼 "81"에 도달 | 81에 focus                                  | PASS      | `browser-test/chrome83-virtual.spec.ts:126` |
+| dynamic measurement fallback    | ResizeObserver 실측 후에도 anchor(label/inset) 보존             | label 동일, inset 오차 <1px                 | PASS      | `browser-test/chrome83-virtual.spec.ts:142` |
+| search offscreen navigation     | 검색으로 90000에 focus, selection 1회                           | focus·selection 1 확인                      | PASS      | `browser-test/chrome83-virtual.spec.ts:170` |
+| reference offscreen navigation  | reference 클릭 시 canonical target으로 scroll 후 focus          | canonical에 focus                           | PASS      | `browser-test/chrome83-virtual.spec.ts:181` |
+| imperative offscreen navigation | `expandAndFocusPath`로 90000에 focus, selection 1회             | focus·selection 1 확인                      | PASS      | `browser-test/chrome83-virtual.spec.ts:189` |
+| single activation               | tabIndex=0 row가 항상 하나, keydown activation 1회 전달         | tabindex=0 row 1개 유지, selection 1        | PASS      | `browser-test/chrome83-virtual.spec.ts:200` |
 
 각 case의 실제 evidence는 위 표의 `browser-test/chrome83-virtual.spec.ts` 줄
 번호(tracked, 재실행 가능)다. 이 실행의 원본 stdout 로그(12/12 PASS, 위 실행
@@ -218,15 +218,15 @@ reference environment로 기록했다 — "기존 reference와 값을 비교한�
   리뷰(`0c4fd86` 기준, 같은 host에서 같은 범위로 독립 재현 확인)가 이 채택을
   **승인**해 확정됐다 — 앞으로 CI 고정 환경으로 대체하려면 별도 결정이 필요하다.
 
-| 항목                                                                            | 값                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| dataset                                                                         | `Uint32Array(100_000)` (`bounded-random` grade)                                                                                                                                                                                                                                                                                                           |
-| `virtualization.height`                                                         | `480px`                                                                                                                                                                                                                                                                                                                                                   |
-| 측정 지표(초기 렌더 p95 / warm scroll commit p95 / mounted node 수 / 장시간 작업) | 초기 렌더(`inspecta-script-start` → 첫 commit) p95 `21.90ms`(목표 `<=100ms`); warm scroll(scroll dispatch → 실제 DOM commit) p95 `8.20ms`(목표 `<=16ms`); offscreen navigation 뒤 mounted treeitem `<=64+1`(pin 1개); `duration > 50ms` 장시간 작업 `0`건                                                                                                        |
-| 실행 환경(Node 버전, CPU, Playwright Chromium, pnpm)                            | Node `v24.12.0`, CPU `Intel(R) Core(TM) i9-14900KF`, Playwright Chromium `151.0.7922.34`, pnpm `11.23.0`                                                                                                                                                                                                                                                        |
-| 실행 여부                                                                       | 실행함                                                                                                                                                                                                                                                                                                                                                    |
-| 실행일                                                                          | 2026-08-31 (review 통합 작업 C 재실행 — 같은 host, correction 반영된 `projection.ts` 기준)                                                                                                                                                                                                                                                                |
-| 결과                                                                            | PASS(확정) — 이 실행이 최초 기록이라 비교할 기존 reference가 없어 위 실행 환경 자체를 reference environment로 채택했고, browser validation 통합 리뷰가 같은 host에서 재현해 이 채택을 승인했다(위 캐비아트 참고). review 통합 작업 C가 같은 host에서 재실행해 위 정책("같은 host면 표를 갱신한다")에 따라 이 표의 값을 갱신했다(browser validation 기록치: 초기 렌더 p95 `30.50ms`/warm scroll p95 `8.80ms`, 둘 다 PASS — host 변동 범위 내 개선이며 회귀 아님). 이후 다른 host에서 재실행해 값이 이 표를 벗어나면 이 표는 덮어쓰지 않고 그 결과를 informational로 별도 기록한다(counter gate는 별개로 계속 blocking). |
+| 항목                                                                              | 값                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dataset                                                                           | `Uint32Array(100_000)` (`bounded-random` grade)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `virtualization.height`                                                           | `480px`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 측정 지표(초기 렌더 p95 / warm scroll commit p95 / mounted node 수 / 장시간 작업) | 초기 렌더(`inspecta-script-start` → 첫 commit) p95 `21.90ms`(목표 `<=100ms`); warm scroll(scroll dispatch → 실제 DOM commit) p95 `8.20ms`(목표 `<=16ms`); offscreen navigation 뒤 mounted treeitem `<=64+1`(pin 1개); `duration > 50ms` 장시간 작업 `0`건                                                                                                                                                                                                                                                                                                                                                              |
+| 실행 환경(Node 버전, CPU, Playwright Chromium, pnpm)                              | Node `v24.12.0`, CPU `Intel(R) Core(TM) i9-14900KF`, Playwright Chromium `151.0.7922.34`, pnpm `11.23.0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 실행 여부                                                                         | 실행함                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 실행일                                                                            | 2026-08-31 (review 통합 작업 C 재실행 — 같은 host, correction 반영된 `projection.ts` 기준)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 결과                                                                              | PASS(확정) — 이 실행이 최초 기록이라 비교할 기존 reference가 없어 위 실행 환경 자체를 reference environment로 채택했고, browser validation 통합 리뷰가 같은 host에서 재현해 이 채택을 승인했다(위 캐비아트 참고). review 통합 작업 C가 같은 host에서 재실행해 위 정책("같은 host면 표를 갱신한다")에 따라 이 표의 값을 갱신했다(browser validation 기록치: 초기 렌더 p95 `30.50ms`/warm scroll p95 `8.80ms`, 둘 다 PASS — host 변동 범위 내 개선이며 회귀 아님). 이후 다른 host에서 재실행해 값이 이 표를 벗어나면 이 표는 덮어쓰지 않고 그 결과를 informational로 별도 기록한다(counter gate는 별개로 계속 blocking). |
 
 ## 소비자 리스팅
 
@@ -235,16 +235,16 @@ reference environment로 기록했다 — "기존 reference와 값을 비교한�
 `smoke-esm.mjs`:
 
 ```js
-import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import React, { StrictMode, createElement, createRef } from "react";
-import { renderToString } from "react-dom/server";
-import { hydrateRoot } from "react-dom/client";
-import { JSDOM } from "jsdom";
-import Inspecta from "@cp949/inspecta-react";
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import React, { StrictMode, createElement, createRef } from 'react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
+import { JSDOM } from 'jsdom';
+import Inspecta from '@cp949/inspecta-react';
 
-const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost" });
+const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' });
 let resizeDeliveries = 0;
 class ImmediateResizeObserver {
   constructor(callback) {
@@ -275,10 +275,8 @@ Object.assign(globalThis, {
   cancelAnimationFrame: (id) => clearTimeout(id),
 });
 const consumerRequire = createRequire(import.meta.url);
-assert.ok(
-  existsSync(consumerRequire.resolve("@cp949/inspecta-react/index.css")),
-);
-const container = document.getElementById("root");
+assert.ok(existsSync(consumerRequire.resolve('@cp949/inspecta-react/index.css')));
+const container = document.getElementById('root');
 const ref = createRef();
 let selections = 0;
 const app = createElement(
@@ -294,29 +292,26 @@ const app = createElement(
   }),
 );
 container.innerHTML = renderToString(app);
-const serverSpacerHeight = container.querySelector("[data-inspecta-virtual-spacer]")
-  .style.height;
+const serverSpacerHeight = container.querySelector('[data-inspecta-virtual-spacer]').style.height;
 const recoverable = [];
 const consoleErrors = [];
 const originalConsoleError = console.error;
 console.error = (...args) => {
-  consoleErrors.push(args.map(String).join(" "));
+  consoleErrors.push(args.map(String).join(' '));
 };
 const root = hydrateRoot(container, app, {
   onRecoverableError: (error) => recoverable.push(error),
 });
 try {
   await new Promise((resolve) => setTimeout(resolve, 300));
-  const spacer = container.querySelector("[data-inspecta-virtual-spacer]");
+  const spacer = container.querySelector('[data-inspecta-virtual-spacer]');
   assert.ok(resizeDeliveries > 0);
   assert.notEqual(spacer.style.height, serverSpacerHeight);
-  ref.current.expandAndFocusPath([
-    { kind: "index", index: 90_000, label: "90000" },
-  ]);
+  ref.current.expandAndFocusPath([{ kind: 'index', index: 90_000, label: '90000' }]);
   await new Promise((resolve) => setTimeout(resolve, 300));
-  const viewport = container.querySelector("[data-inspecta-virtual-viewport]");
+  const viewport = container.querySelector('[data-inspecta-virtual-viewport]');
   assert.ok(viewport.scrollTop > 0);
-  assert.equal(document.activeElement?.getAttribute("role"), "treeitem");
+  assert.equal(document.activeElement?.getAttribute('role'), 'treeitem');
   assert.equal(selections, 1);
   assert.deepEqual(recoverable, []);
   assert.deepEqual(consoleErrors, []);
@@ -330,12 +325,12 @@ try {
 `smoke-cjs.cjs`:
 
 ```js
-const assert = require("node:assert/strict");
-const { createRequire } = require("node:module");
-const React = require("react");
-const { renderToString } = require("react-dom/server");
+const assert = require('node:assert/strict');
+const { createRequire } = require('node:module');
+const React = require('react');
+const { renderToString } = require('react-dom/server');
 const consumerRequire = createRequire(`${process.cwd()}/consumer.cjs`);
-const Inspecta = consumerRequire("@cp949/inspecta-react").default;
+const Inspecta = consumerRequire('@cp949/inspecta-react').default;
 const html = renderToString(
   React.createElement(Inspecta, {
     value: new Uint32Array(100_000),
@@ -348,10 +343,7 @@ assert.match(html, /data-inspecta-virtual-viewport/);
 `valid.tsx`:
 
 ```tsx
-import Inspecta, {
-  type InspectaProps,
-  type VirtualizationOptions,
-} from "@cp949/inspecta-react";
+import Inspecta, { type InspectaProps, type VirtualizationOptions } from '@cp949/inspecta-react';
 const virtualization: VirtualizationOptions = { height: 480 };
 const props: InspectaProps<Uint32Array> = {
   value: new Uint32Array(1),
@@ -363,16 +355,9 @@ export const valid = <Inspecta {...props} />;
 `invalid.tsx`:
 
 ```tsx
-import Inspecta, {
-  type VisibleTreeProjection,
-} from "@cp949/inspecta-react";
+import Inspecta, { type VisibleTreeProjection } from '@cp949/inspecta-react';
 const leaked: VisibleTreeProjection | null = null;
-export const invalid = (
-  <Inspecta
-    value={{ a: 1 }}
-    virtualization={{ height: 480, overscan: 2 }}
-  />
-);
+export const invalid = <Inspecta value={{ a: 1 }} virtualization={{ height: 480, overscan: 2 }} />;
 void leaked;
 ```
 

@@ -54,9 +54,7 @@ async function readInitialRenderDuration(page: Page): Promise<number> {
  */
 async function measureScrollCommit(page: Page, targetScrollTop: number): Promise<number> {
   return page.evaluate((nextScrollTop) => {
-    const element = document.querySelector<HTMLElement>(
-      '[data-inspecta-virtual-viewport]',
-    );
+    const element = document.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
     if (element === null) throw new Error('virtual viewport를 찾지 못했다.');
     return new Promise<number>((resolve, reject) => {
       let settled = false;
@@ -66,7 +64,11 @@ async function measureScrollCommit(page: Page, targetScrollTop: number): Promise
         settled = true;
         observer.disconnect();
         performance.mark('inspecta-scroll-end');
-        performance.measure('inspecta-scroll-commit', 'inspecta-scroll-start', 'inspecta-scroll-end');
+        performance.measure(
+          'inspecta-scroll-commit',
+          'inspecta-scroll-start',
+          'inspecta-scroll-end',
+        );
         const entries = performance.getEntriesByName('inspecta-scroll-commit', 'measure');
         const duration = entries.at(-1)?.duration ?? Number.NaN;
         performance.clearMarks('inspecta-scroll-start');
@@ -93,7 +95,7 @@ async function measureScrollCommit(page: Page, targetScrollTop: number): Promise
   }, targetScrollTop);
 }
 
-  test.describe('가상 트리 성능 참조 benchmark', () => {
+test.describe('가상 트리 성능 참조 benchmark', () => {
   test('offscreen navigation 이후에도 mounted treeitem 수는 64 + pin count 이하로 유지된다', async ({
     page,
   }) => {
@@ -114,11 +116,7 @@ async function measureScrollCommit(page: Page, targetScrollTop: number): Promise
     browser,
   }, testInfo) => {
     const initialSamples: number[] = [];
-    for (
-      let iteration = 0;
-      iteration < WARMUP_ITERATIONS + MEASURED_ITERATIONS;
-      iteration += 1
-    ) {
+    for (let iteration = 0; iteration < WARMUP_ITERATIONS + MEASURED_ITERATIONS; iteration += 1) {
       const duration = await readInitialRenderDuration(page);
       if (iteration >= WARMUP_ITERATIONS) initialSamples.push(duration);
     }
@@ -162,11 +160,7 @@ async function measureScrollCommit(page: Page, targetScrollTop: number): Promise
       .toBeGreaterThan(0);
 
     const warmScrollSamples: number[] = [];
-    for (
-      let iteration = 0;
-      iteration < WARMUP_ITERATIONS + MEASURED_ITERATIONS;
-      iteration += 1
-    ) {
+    for (let iteration = 0; iteration < WARMUP_ITERATIONS + MEASURED_ITERATIONS; iteration += 1) {
       const duration = await measureScrollCommit(page, (iteration + 1) * 240);
       if (iteration >= WARMUP_ITERATIONS) warmScrollSamples.push(duration);
     }

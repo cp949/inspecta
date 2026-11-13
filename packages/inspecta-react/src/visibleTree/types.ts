@@ -1,26 +1,18 @@
-import type { ChangeTransactionState } from "../changeTransactions/useChangeTransaction.js";
-import type { InspectaAppearanceProps } from "../types.js";
-import type {
-  ResolvedChild,
-  ResolvedNode,
-  ValueSnapshot,
-} from "../valueAdapters/internalTypes.js";
-import type {
-  DocumentPath,
-  DocumentPathSegment,
-} from "../valueAdapters/types.js";
+import type { ChangeTransactionState } from '../changeTransactions/useChangeTransaction.js';
+import type { InspectaAppearanceProps } from '../types.js';
+import type { ResolvedChild, ResolvedNode, ValueSnapshot } from '../valueAdapters/internalTypes.js';
+import type { DocumentPath, DocumentPathSegment } from '../valueAdapters/types.js';
 
 /** 열린 collection의 실제 계산 보장 수준이다. */
-export type PerformanceGrade =
-  "bounded-random" | "bounded-sequential" | "eager-fallback";
+export type PerformanceGrade = 'bounded-random' | 'bounded-sequential' | 'eager-fallback';
 
 export type ChildAccessRequest =
   | {
-      readonly type: "range";
+      readonly type: 'range';
       readonly start: number;
       readonly count: number;
     }
-  | { readonly type: "locate"; readonly segment: DocumentPathSegment };
+  | { readonly type: 'locate'; readonly segment: DocumentPathSegment };
 
 export interface ChildAccessWorkBudget {
   readonly maxSteps: number;
@@ -36,9 +28,9 @@ export interface ChildAccessContinuation {
 }
 
 export type ChildAccessResult =
-  | { readonly status: "complete"; readonly children: readonly ResolvedChild[] }
+  | { readonly status: 'complete'; readonly children: readonly ResolvedChild[] }
   | {
-      readonly status: "pending";
+      readonly status: 'pending';
       readonly children: readonly ResolvedChild[];
       readonly continuation: ChildAccessContinuation;
     };
@@ -46,15 +38,12 @@ export type ChildAccessResult =
 export interface ChildAccess {
   readonly performanceGrade: PerformanceGrade;
   readonly exactCount?: number;
-  request(
-    request: ChildAccessRequest,
-    budget: ChildAccessWorkBudget,
-  ): ChildAccessResult;
+  request(request: ChildAccessRequest, budget: ChildAccessWorkBudget): ChildAccessResult;
 }
 
 /** logical document occurrence와 array range group의 안정적인 snapshot-local identity다. */
 export type ItemId = Readonly<{
-  readonly kind: "document" | "array-group";
+  readonly kind: 'document' | 'array-group';
   readonly rawId: string;
 }>;
 
@@ -66,22 +55,21 @@ export interface ProjectionInputs {
   readonly canChange?: boolean;
 }
 
-export type PinReason =
-  "focus" | "form" | "transaction" | "terminal-error" | "focus-recovery";
+export type PinReason = 'focus' | 'form' | 'transaction' | 'terminal-error' | 'focus-recovery';
 
 export type TreeIntent =
   | {
-      readonly type: "move";
-      readonly direction: "up" | "down" | "home" | "end" | "right" | "left";
+      readonly type: 'move';
+      readonly direction: 'up' | 'down' | 'home' | 'end' | 'right' | 'left';
     }
-  | { readonly type: "type-ahead"; readonly text: string }
-  | { readonly type: "reset-type-ahead" }
-  | { readonly type: "expand"; readonly id: ItemId; readonly expanded: boolean }
-  | { readonly type: "activate"; readonly id: ItemId }
-  | { readonly type: "set-active"; readonly id: ItemId }
-  | { readonly type: "focus-actions"; readonly id: ItemId }
+  | { readonly type: 'type-ahead'; readonly text: string }
+  | { readonly type: 'reset-type-ahead' }
+  | { readonly type: 'expand'; readonly id: ItemId; readonly expanded: boolean }
+  | { readonly type: 'activate'; readonly id: ItemId }
+  | { readonly type: 'set-active'; readonly id: ItemId }
+  | { readonly type: 'focus-actions'; readonly id: ItemId }
   | {
-      readonly type: "focus-path";
+      readonly type: 'focus-path';
       readonly path: DocumentPath;
       readonly activate: boolean;
     };
@@ -90,7 +78,7 @@ export interface FocusRequest {
   readonly generation: number;
   readonly id: ItemId;
   readonly activate: boolean;
-  readonly target: "row" | "actions";
+  readonly target: 'row' | 'actions';
 }
 
 export interface ProjectedRowBase {
@@ -109,13 +97,13 @@ export interface ProjectedRowBase {
 }
 
 export interface ProjectedDocumentRow extends ProjectedRowBase {
-  readonly kind: "document";
+  readonly kind: 'document';
   readonly path: DocumentPath;
   readonly node: ResolvedNode;
 }
 
 export interface ProjectedArrayGroupRow extends ProjectedRowBase {
-  readonly kind: "array-group";
+  readonly kind: 'array-group';
   readonly ownerPath: DocumentPath;
   readonly start: number;
   readonly end: number;
@@ -128,45 +116,45 @@ export interface ProjectionFrame {
   readonly inputGeneration: number;
   readonly rows: readonly ProjectedRow[];
   readonly totalHeight: number;
-  readonly extent: "exact" | "estimated";
-  readonly busy: false | "indexing" | "seeking" | "type-ahead";
+  readonly extent: 'exact' | 'estimated';
+  readonly busy: false | 'indexing' | 'seeking' | 'type-ahead';
   readonly performanceGrade: PerformanceGrade;
   readonly focusRequest: FocusRequest | null;
 }
 
 export type ProjectionEvent =
   | {
-      readonly type: "replace-inputs";
+      readonly type: 'replace-inputs';
       readonly inputs: ProjectionInputs;
       readonly focusRecoveredActive?: boolean;
     }
   | {
-      readonly type: "viewport";
+      readonly type: 'viewport';
       readonly scrollTop: number;
       readonly height: number;
     }
   | {
-      readonly type: "measure";
+      readonly type: 'measure';
       readonly revision: number;
       readonly rows: readonly {
         readonly id: ItemId;
         readonly height: number;
       }[];
     }
-  | { readonly type: "intent"; readonly intent: TreeIntent }
+  | { readonly type: 'intent'; readonly intent: TreeIntent }
   | {
-      readonly type: "mounted";
+      readonly type: 'mounted';
       readonly id: ItemId;
       readonly mounted: boolean;
     }
   | {
-      readonly type: "pin";
+      readonly type: 'pin';
       readonly id: ItemId;
       readonly reason: PinReason;
       readonly pinned: boolean;
     }
   | {
-      readonly type: "transaction";
+      readonly type: 'transaction';
       readonly transaction: ChangeTransactionState;
     };
 
@@ -202,8 +190,8 @@ export interface VirtualLayoutSource {
 }
 
 export type VirtualLayoutEffect =
-  | { readonly type: "set-scroll-top"; readonly value: number }
-  | { readonly type: "adjust-scroll-top"; readonly delta: number };
+  | { readonly type: 'set-scroll-top'; readonly value: number }
+  | { readonly type: 'adjust-scroll-top'; readonly delta: number };
 
 export interface VirtualLayoutEffectSink {
   apply(effect: VirtualLayoutEffect): void;
@@ -217,7 +205,7 @@ export interface VirtualLayoutSnapshot {
     readonly height: number;
   }[];
   readonly totalHeight: number;
-  readonly extent: "exact" | "estimated";
+  readonly extent: 'exact' | 'estimated';
   readonly anchor: {
     readonly index: number;
     readonly id: ItemId;
@@ -228,17 +216,17 @@ export interface VirtualLayoutSnapshot {
 /** layout adapter가 실제로 적용하는 package-owned mutation이다. */
 export type VirtualLayoutMutation =
   | {
-      readonly type: "replace-source";
+      readonly type: 'replace-source';
       readonly revision: number;
       readonly source: VirtualLayoutSource;
       readonly pinnedIndices: readonly number[];
     }
   | {
-      readonly type: "set-viewport";
+      readonly type: 'set-viewport';
       readonly viewport: { readonly scrollTop: number; readonly height: number };
     }
   | {
-      readonly type: "measure";
+      readonly type: 'measure';
       readonly revision: number;
       readonly rows: readonly {
         readonly index: number;
@@ -246,13 +234,13 @@ export type VirtualLayoutMutation =
         readonly height: number;
       }[];
     }
-  | { readonly type: "scroll-to-index"; readonly index: number };
+  | { readonly type: 'scroll-to-index'; readonly index: number };
 
 /** 하나 이상의 mutation을 부작용 없이 선행 계산할 연산이다. */
 export type VirtualLayoutOperation =
   | VirtualLayoutMutation
   | {
-      readonly type: "batch";
+      readonly type: 'batch';
       readonly operations: readonly VirtualLayoutMutation[];
     };
 
@@ -270,10 +258,7 @@ export interface VirtualLayout {
     source: VirtualLayoutSource,
     pinnedIndices: readonly number[],
   ): void;
-  setViewport(viewport: {
-    readonly scrollTop: number;
-    readonly height: number;
-  }): void;
+  setViewport(viewport: { readonly scrollTop: number; readonly height: number }): void;
   measure(
     revision: number,
     rows: readonly {

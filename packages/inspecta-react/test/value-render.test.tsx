@@ -194,11 +194,7 @@ it('virtual row도 custom renderer와 collection delimiter를 semantic slot에 �
     .renderer(() => <em>virtual collection renderer</em>)
     .build();
   const screen = render(
-    <Inspecta
-      value={box}
-      adapters={[adapter]}
-      virtualization={{ height: 480 }}
-    />,
+    <Inspecta value={box} adapters={[adapter]} virtualization={{ height: 480 }} />,
   );
 
   expect(screen.getByText('virtual collection renderer')).toBeInTheDocument();
@@ -247,7 +243,11 @@ it('접힌 깊은 Reference를 활성화하면 모든 target ancestor를 펼치�
 it('value route shouldCollapse에 실제 root/name path를 전달하고 긴 문자열을 접는다', () => {
   const shouldCollapse = vi.fn((field: { name: string | null }) => field.name === 'nested');
   const { container } = render(
-    <Inspecta value={{ nested: { text: 'abcdef' } }} name="document" shouldCollapse={shouldCollapse} />,
+    <Inspecta
+      value={{ nested: { text: 'abcdef' } }}
+      name="document"
+      shouldCollapse={shouldCollapse}
+    />,
   );
 
   expect(shouldCollapse).toHaveBeenCalledWith(
@@ -258,7 +258,9 @@ it('value route shouldCollapse에 실제 root/name path를 전달하고 긴 문�
   );
   expect(container.textContent).not.toContain('abcdef');
 
-  const stringScreen = render(<Inspecta value={{ text: 'abcdef' }} collapseStringsAfterLength={3} />);
+  const stringScreen = render(
+    <Inspecta value={{ text: 'abcdef' }} collapseStringsAfterLength={3} />,
+  );
   const value = stringScreen.container.querySelector('.document-value-string')!;
   expect(value.textContent).toContain('abc ...');
   fireEvent.click(value);
@@ -293,16 +295,24 @@ it('adapters-only scalar/collection 재분류는 새 collapse 기본값을 적�
   rerender(<Inspecta value={boxed} adapters={[scalar]} shouldCollapse={shouldCollapse} />);
   expect(getByRole('treeitem', { name: /Box/ })).not.toHaveAttribute('aria-expanded');
   rerender(
-    <Inspecta value={boxed} adapters={[collection('second-box')]} shouldCollapse={shouldCollapse} />,
+    <Inspecta
+      value={boxed}
+      adapters={[collection('second-box')]}
+      shouldCollapse={shouldCollapse}
+    />,
   );
   expect(getByRole('treeitem', { name: /Box/ })).toHaveAttribute('aria-expanded', 'false');
 });
 
 it('semantic tone과 kind로 기존 type-specific theme styling을 적용한다', () => {
-  const { container } = render(<Inspecta value={{ text: 'a', count: 1, enabled: true, empty: null }} />);
+  const { container } = render(
+    <Inspecta value={{ text: 'a', count: 1, enabled: true, empty: null }} />,
+  );
 
   for (const kind of ['string', 'number', 'boolean', 'null']) {
-    expect(container.querySelector<HTMLElement>(`.document-value-${kind}`)?.style.color).not.toBe('');
+    expect(container.querySelector<HTMLElement>(`.document-value-${kind}`)?.style.color).not.toBe(
+      '',
+    );
   }
 });
 
@@ -327,7 +337,8 @@ it('non-string kind의 string tone은 JSON quote 또는 string collapse를 적�
 it('finite integer와 fractional number는 서로 다른 기존 theme key를 사용한다', () => {
   const { container } = render(<Inspecta value={{ integer: 1, fraction: 1.5 }} />);
   const integerColor = container.querySelector<HTMLElement>('.document-value-number')?.style.color;
-  const fractionColor = container.querySelectorAll<HTMLElement>('.document-value-number')[1]?.style.color;
+  const fractionColor =
+    container.querySelectorAll<HTMLElement>('.document-value-number')[1]?.style.color;
 
   expect(integerColor).not.toBe('');
   expect(fractionColor).not.toBe('');
@@ -478,10 +489,7 @@ it('consumer children 실패는 Opaque DOM으로 한 번만 전환하고 diagnos
   });
   const adapter = valueAdapter('children-dom-transition')
     .when((candidate): candidate is typeof value => candidate === value)
-    .collection(
-      () => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }),
-      children,
-    )
+    .collection(() => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }), children)
     .hideRawSelection()
     .build();
   const onAdapterDiagnostic = vi.fn();
@@ -512,10 +520,7 @@ it('접힌 consumer collection을 펼친 뒤 children throw도 Opaque DOM으로 
   });
   const adapter = valueAdapter('late-children-dom-transition')
     .when((candidate): candidate is typeof value => candidate === value)
-    .collection(
-      () => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }),
-      children,
-    )
+    .collection(() => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }), children)
     .build();
   const onAdapterDiagnostic = vi.fn();
   const screen = render(
@@ -551,10 +556,7 @@ it('접힌 consumer collection을 펼친 뒤 async children 결과도 Opaque DOM
   const children = vi.fn(() => Promise.resolve([]) as never);
   const adapter = valueAdapter('late-async-children-dom-transition')
     .when((candidate): candidate is typeof value => candidate === value)
-    .collection(
-      () => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }),
-      children,
-    )
+    .collection(() => ({ kind: 'secret-box', typeLabel: 'Secret', summary: 'ready' }), children)
     .build();
   const onAdapterDiagnostic = vi.fn();
   const screen = render(
@@ -598,7 +600,9 @@ it('consumer collection adapter가 선택한 Array도 shouldCollapse에 array ty
     return true;
   });
 
-  render(<Inspecta value={value} adapters={[adapter]} name="document" shouldCollapse={shouldCollapse} />);
+  render(
+    <Inspecta value={value} adapters={[adapter]} name="document" shouldCollapse={shouldCollapse} />,
+  );
 
   const field = shouldCollapse.mock.calls[0]?.[0] as
     | {
@@ -763,9 +767,7 @@ it('접힌 object의 child 값은 열거하지 않는다', () => {
       },
     },
   );
-  const screen = render(
-    <Inspecta value={{ wrapper: { inner: hostileChild } }} collapsed={1} />,
-  );
+  const screen = render(<Inspecta value={{ wrapper: { inner: hostileChild } }} collapsed={1} />);
 
   // wrapper가 접혀 있는 동안 child 값은 built-in 매칭/열거 대상이 아니어야 한다.
   expect(prototypeReads).toBe(0);

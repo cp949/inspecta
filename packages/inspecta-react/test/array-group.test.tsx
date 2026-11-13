@@ -18,9 +18,7 @@ describe('그룹 배열', () => {
 
   it('groupArraysAfterLength를 넘는 배열은 실제 index 범위 그룹으로 표시한다', () => {
     const items = Array.from({ length: 5 }, (_, index) => index * 10);
-    const screen = render(
-      <Inspecta value={{ list: items }} groupArraysAfterLength={2} />,
-    );
+    const screen = render(<Inspecta value={{ list: items }} groupArraysAfterLength={2} />);
 
     expect(screen.getAllByRole('button', { name: /Index .* expand/ })).toHaveLength(3);
     expect(screen.queryByRole('treeitem', { name: /2 Number 20/ })).not.toBeInTheDocument();

@@ -9,7 +9,7 @@ import {
   type ResolvedCollectionStructure,
   type ResolvedNode,
   type SpeculativeExploration,
-} from "./internalTypes.js";
+} from './internalTypes.js';
 import {
   type AdapterChildCollectionResult,
   type BuiltInChildCollectionResult,
@@ -23,21 +23,21 @@ import {
   type InternedPath,
   type MaterializedChild,
   type TraversalTables,
-} from "./traversal.js";
+} from './traversal.js';
 import {
   createEagerChildAccess,
   createIndexedChildAccess,
   createSequentialChildAccess,
-} from "../visibleTree/childAccess.js";
-import type { ChildAccess } from "../visibleTree/types.js";
-import { builtInValueAdapters } from "./builtins.js";
-import { copyDenseOwnDataArray } from "./denseArray.js";
-import { inspectSynchronousResult } from "./syncResult.js";
+} from '../visibleTree/childAccess.js';
+import type { ChildAccess } from '../visibleTree/types.js';
+import { builtInValueAdapters } from './builtins.js';
+import { copyDenseOwnDataArray } from './denseArray.js';
+import { inspectSynchronousResult } from './syncResult.js';
 import {
   InvalidSemanticPresentationError,
   materializePresentationInput as materializeSemanticPresentationInput,
-} from "./semanticValidation.js";
-import { orderResolvedChildren } from "./orderChildren.js";
+} from './semanticValidation.js';
+import { orderResolvedChildren } from './orderChildren.js';
 import type {
   AdapterDiagnostic,
   DocumentPath,
@@ -45,34 +45,34 @@ import type {
   ReferencePresentation,
   SemanticPresentation,
   ValueAdapter,
-} from "./types.js";
+} from './types.js';
 
 const EMPTY_CHILDREN = Object.freeze([]) as readonly ResolvedChild[];
-const INVALID_SUMMARY = "Unreadable";
-const OPAQUE_SUMMARY = "Unavailable";
-const RESERVED_ADAPTER_ID_PREFIX = "inspecta.";
-type ResolvedDocumentKind = Exclude<ResolvedNode["documentKind"], "reference">;
+const INVALID_SUMMARY = 'Unreadable';
+const OPAQUE_SUMMARY = 'Unavailable';
+const RESERVED_ADAPTER_ID_PREFIX = 'inspecta.';
+type ResolvedDocumentKind = Exclude<ResolvedNode['documentKind'], 'reference'>;
 
 function drainChildAccess(access: ChildAccess): readonly ResolvedChild[] {
   let result = access.request(
     {
-      type: "range",
+      type: 'range',
       start: 0,
       count: access.exactCount ?? Number.MAX_SAFE_INTEGER,
     },
     { maxSteps: 256 },
   );
   const children = [...result.children];
-  while (result.status === "pending") {
+  while (result.status === 'pending') {
     result = result.continuation.continue({ maxSteps: 256 });
     children.push(...result.children);
   }
   return Object.freeze(children) as readonly ResolvedChild[];
 }
 
-function collectionPresentationShape(cell: OccurrenceCell): SemanticPresentation["shape"] {
-  return cell.state.presentation.status === "reference"
-    ? "collection"
+function collectionPresentationShape(cell: OccurrenceCell): SemanticPresentation['shape'] {
+  return cell.state.presentation.status === 'reference'
+    ? 'collection'
     : cell.state.presentation.shape;
 }
 
@@ -83,7 +83,7 @@ interface SemanticNodeState {
 }
 
 interface ReferenceNodeState {
-  readonly documentKind: "reference";
+  readonly documentKind: 'reference';
   readonly presentation: ReferencePresentation;
 }
 
@@ -97,7 +97,7 @@ interface OccurrenceCell {
   adapterId: string | null;
   isBuiltIn: boolean;
   compiledAdapter?: CompiledValueAdapter<unknown>;
-  adapterFailure?: ResolvedNode["adapterFailure"];
+  adapterFailure?: ResolvedNode['adapterFailure'];
   state: NodeState;
   children?: readonly ResolvedChild[];
 }
@@ -105,21 +105,21 @@ interface OccurrenceCell {
 /** review fix(Important-1): `exploreWithoutCommitting`가 롤백을 위해 복원하는 필드 부분집합. */
 type MutableCellFields = Pick<
   OccurrenceCell,
-  "adapterId" | "isBuiltIn" | "compiledAdapter" | "adapterFailure" | "state" | "children"
+  'adapterId' | 'isBuiltIn' | 'compiledAdapter' | 'adapterFailure' | 'state' | 'children'
 >;
 
 interface ExplorationTransaction {
   readonly newCacheKeys: Set<string>;
   readonly mutatedPreExistingCells: Map<OccurrenceCell, MutableCellFields>;
   readonly addedReferenceIdentities: object[];
-  outcome: "active" | "committed" | "rolled-back";
+  outcome: 'active' | 'committed' | 'rolled-back';
 }
 
 type MatchResult =
   | { readonly ok: true; readonly matched: boolean }
   | {
       readonly ok: false;
-      readonly code: "ADAPTER_THROW" | "ASYNC_RESULT" | "INVALID_RESULT";
+      readonly code: 'ADAPTER_THROW' | 'ASYNC_RESULT' | 'INVALID_RESULT';
       readonly cause?: unknown;
     };
 
@@ -132,7 +132,7 @@ type PresentationResult =
     }
   | {
       readonly ok: false;
-      readonly code: "ADAPTER_THROW" | "ASYNC_RESULT" | "INVALID_RESULT";
+      readonly code: 'ADAPTER_THROW' | 'ASYNC_RESULT' | 'INVALID_RESULT';
       readonly cause?: unknown;
     };
 
@@ -145,13 +145,13 @@ type BuiltInStateResult =
     }
   | {
       readonly ok: false;
-      readonly code: "UNREADABLE_VALUE";
+      readonly code: 'UNREADABLE_VALUE';
       readonly cause?: unknown;
-      readonly shape: SemanticPresentation["shape"];
+      readonly shape: SemanticPresentation['shape'];
     };
 
 class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
-  readonly id = Symbol("value-snapshot");
+  readonly id = Symbol('value-snapshot');
   readonly rootValue: Root;
 
   private readonly consumerAdapters: readonly CompiledValueAdapter<unknown>[];
@@ -179,10 +179,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
   //   `occurrences`에서 통째로 지우면 안 되고(그 배열이 가리키는 대상이 사라져 이후
   //   실제 렌더가 영구히 빈 children을 보게 된다), 변경 전 필드 값을 복원해야 한다.
   private readonly explorationStack: ExplorationTransaction[] = [];
-  private readonly hiddenAdapterPaths = new Map<
-    string,
-    WeakMap<object, DocumentPath[]>
-  >();
+  private readonly hiddenAdapterPaths = new Map<string, WeakMap<object, DocumentPath[]>>();
   private readonly onDiagnostic?: (diagnostic: AdapterDiagnostic) => void;
 
   constructor(
@@ -196,11 +193,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     this.onDiagnostic = onDiagnostic;
   }
 
-  resolve(
-    value: unknown,
-    path: DocumentPath,
-    parentKind: ParentKind,
-  ): ResolvedNode {
+  resolve(value: unknown, path: DocumentPath, parentKind: ParentKind): ResolvedNode {
     const pathInfo = this.traversal.internPath(path);
     return this.resolveOccurrence(value, pathInfo, parentKind).node;
   }
@@ -208,13 +201,12 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
   resolvePath(path: DocumentPath): ResolvedNode | undefined {
     let node = this.resolve(this.rootValue, [], null);
     for (const segment of path) {
-      if (node.documentKind !== "collection") {
+      if (node.documentKind !== 'collection') {
         return undefined;
       }
       const identityKey = this.traversal.segmentIdentityKey(segment);
       const child = this.children(node).find(
-        (candidate) =>
-          this.traversal.segmentIdentityKey(candidate.segment) === identityKey,
+        (candidate) => this.traversal.segmentIdentityKey(candidate.segment) === identityKey,
       );
       if (child === undefined) {
         return undefined;
@@ -228,7 +220,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     const pathInfo = this.traversal.internPath(node.path);
     const cacheKey = createOccurrenceCacheKey(pathInfo, node.parentKind);
     const cell = this.occurrences.get(cacheKey);
-    if (cell === undefined || cell.state.documentKind !== "collection") {
+    if (cell === undefined || cell.state.documentKind !== 'collection') {
       return EMPTY_CHILDREN;
     }
     if (cell.children !== undefined) {
@@ -241,14 +233,11 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     return cell.children;
   }
 
-  childAccess(
-    node: ResolvedNode,
-    options: { readonly sortKeys: boolean },
-  ): ChildAccess {
+  childAccess(node: ResolvedNode, options: { readonly sortKeys: boolean }): ChildAccess {
     const pathInfo = this.traversal.internPath(node.path);
     const cacheKey = createOccurrenceCacheKey(pathInfo, node.parentKind);
     const cell = this.occurrences.get(cacheKey);
-    if (cell === undefined || cell.state.documentKind !== "collection") {
+    if (cell === undefined || cell.state.documentKind !== 'collection') {
       return createEagerChildAccess(EMPTY_CHILDREN);
     }
     const transaction = this.explorationStack[this.explorationStack.length - 1];
@@ -265,43 +254,35 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     }
 
     const collection = cell.compiledAdapter?.builtIn?.collection;
-    if (cell.isBuiltIn && collection === "indexed") {
+    if (cell.isBuiltIn && collection === 'indexed') {
       try {
         const reader = createIndexedChildReader(
           cell.value,
-          cell.adapterId ?? "inspecta.unknown",
+          cell.adapterId ?? 'inspecta.unknown',
           this.traversal,
         );
         return createIndexedChildAccess({
           exactCount: reader.exactCount,
           read: (index) =>
             this.resolveChildWithinExploration(transaction, cell, reader.read(index)),
-          fail: (cause) =>
-            this.failChildAccess(
-              transaction,
-              cacheKey,
-              cell,
-              cause,
-            ),
+          fail: (cause) => this.failChildAccess(transaction, cacheKey, cell, cause),
         });
       } catch (cause) {
-        return createEagerChildAccess(
-          this.failChildAccess(transaction, cacheKey, cell, cause),
-        );
+        return createEagerChildAccess(this.failChildAccess(transaction, cacheKey, cell, cause));
       }
     }
 
-    if (cell.isBuiltIn && (collection === "map" || collection === "set")) {
+    if (cell.isBuiltIn && (collection === 'map' || collection === 'set')) {
       try {
         const reader = createSequentialChildReader(
           cell.value,
-          cell.adapterId ?? "inspecta.unknown",
+          cell.adapterId ?? 'inspecta.unknown',
           this.traversal,
         );
         return createSequentialChildAccess({
           exactCount: reader.exactCount,
           createCursor: () => {
-            if (transaction?.outcome === "rolled-back") {
+            if (transaction?.outcome === 'rolled-back') {
               return { next: () => undefined };
             }
             const cursor = reader.createCursor();
@@ -314,18 +295,10 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
               },
             };
           },
-          fail: (cause) =>
-            this.failChildAccess(
-              transaction,
-              cacheKey,
-              cell,
-              cause,
-            ),
+          fail: (cause) => this.failChildAccess(transaction, cacheKey, cell, cause),
         });
       } catch (cause) {
-        return createEagerChildAccess(
-          this.failChildAccess(transaction, cacheKey, cell, cause),
-        );
+        return createEagerChildAccess(this.failChildAccess(transaction, cacheKey, cell, cause));
       }
     }
 
@@ -337,12 +310,10 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     cell: OccurrenceCell,
     child: MaterializedChild,
   ): ResolvedChild | undefined {
-    if (transaction?.outcome === "rolled-back") {
+    if (transaction?.outcome === 'rolled-back') {
       return undefined;
     }
-    return this.withExplorationTransaction(transaction, () =>
-      this.resolveChild(cell, child),
-    );
+    return this.withExplorationTransaction(transaction, () => this.resolveChild(cell, child));
   }
 
   private failChildAccess(
@@ -351,7 +322,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     cell: OccurrenceCell,
     cause: unknown,
   ): readonly ResolvedChild[] {
-    if (transaction?.outcome === "rolled-back") {
+    if (transaction?.outcome === 'rolled-back') {
       return EMPTY_CHILDREN;
     }
     return this.withExplorationTransaction(transaction, () => {
@@ -360,12 +331,12 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
         cell,
         {
           adapterId: null,
-          phase: "children",
+          phase: 'children',
           path: cell.pathInfo.path,
-          code: "UNREADABLE_VALUE",
+          code: 'UNREADABLE_VALUE',
           cause,
         },
-        "invalid",
+        'invalid',
         collectionPresentationShape(cell),
       );
     });
@@ -375,7 +346,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     transaction: ExplorationTransaction | undefined,
     action: () => T,
   ): T {
-    if (transaction === undefined || transaction.outcome !== "active") {
+    if (transaction === undefined || transaction.outcome !== 'active') {
       return action();
     }
     this.explorationStack.push(transaction);
@@ -386,10 +357,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     }
   }
 
-  private materializeChildren(
-    cell: OccurrenceCell,
-    cacheKey: string,
-  ): readonly ResolvedChild[] {
+  private materializeChildren(cell: OccurrenceCell, cacheKey: string): readonly ResolvedChild[] {
     if (cell.children !== undefined) {
       return cell.children;
     }
@@ -399,14 +367,11 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     // 변경 전 값을 스냅샷해 둔다.
     this.captureCellIfPreExisting(cacheKey, cell);
 
-    if (
-      cell.compiledAdapter !== undefined &&
-      cell.compiledAdapter.shape.kind === "collection"
-    ) {
+    if (cell.compiledAdapter !== undefined && cell.compiledAdapter.shape.kind === 'collection') {
       const children = cell.isBuiltIn
         ? materializeBuiltInAdapterChildren(
             cell.value,
-            cell.adapterId ?? "inspecta.unknown",
+            cell.adapterId ?? 'inspecta.unknown',
             cell.compiledAdapter.shape.children,
             this.traversal,
           )
@@ -416,12 +381,12 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
           cell,
           {
             adapterId: cell.isBuiltIn ? null : cell.adapterId,
-            phase: "children",
+            phase: 'children',
             path: cell.pathInfo.path,
             code: children.code,
             cause: children.cause,
           },
-          cell.isBuiltIn ? "invalid" : "opaque",
+          cell.isBuiltIn ? 'invalid' : 'opaque',
           collectionPresentationShape(cell),
         );
       }
@@ -435,12 +400,12 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
         cell,
         {
           adapterId: null,
-          phase: "children",
+          phase: 'children',
           path: cell.pathInfo.path,
           code: children.code,
           cause: children.cause,
         },
-        "invalid",
+        'invalid',
         collectionPresentationShape(cell),
       );
     }
@@ -450,80 +415,69 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
 
   collectionStructure(node: ResolvedNode): ResolvedCollectionStructure {
     const pathInfo = this.traversal.internPath(node.path);
-    const cell = this.occurrences.get(
-      createOccurrenceCacheKey(pathInfo, node.parentKind),
-    );
-    if (
-      cell === undefined ||
-      cell.state.documentKind !== "collection" ||
-      !cell.isBuiltIn
-    ) {
-      return Object.freeze({ kind: "other" });
+    const cell = this.occurrences.get(createOccurrenceCacheKey(pathInfo, node.parentKind));
+    if (cell === undefined || cell.state.documentKind !== 'collection' || !cell.isBuiltIn) {
+      return Object.freeze({ kind: 'other' });
     }
 
-    if (cell.adapterId === "inspecta.array") {
+    if (cell.adapterId === 'inspecta.array') {
       try {
-        const length = Reflect.get(cell.value as object, "length");
+        const length = Reflect.get(cell.value as object, 'length');
         return Number.isInteger(length) && (length as number) >= 0
-          ? Object.freeze({ kind: "array", length: length as number })
+          ? Object.freeze({ kind: 'array', length: length as number })
           : Object.freeze({
-              kind: "unreadable",
-              cause: new Error("array length must be a non-negative integer"),
+              kind: 'unreadable',
+              cause: new Error('array length must be a non-negative integer'),
             });
       } catch (cause) {
-        return Object.freeze({ kind: "unreadable", cause });
+        return Object.freeze({ kind: 'unreadable', cause });
       }
     }
 
-    if (cell.adapterId !== "inspecta.object") {
-      return Object.freeze({ kind: "other" });
+    if (cell.adapterId !== 'inspecta.object') {
+      return Object.freeze({ kind: 'other' });
     }
 
     try {
-      const factory = this.traversal.createChildFactory<object>(
-        "inspecta.object",
-        cell.value,
-      );
+      const factory = this.traversal.createChildFactory<object>('inspecta.object', cell.value);
       const slots: Extract<
         ResolvedCollectionStructure,
-        { readonly kind: "object" }
-      >["slots"][number][] = [];
+        { readonly kind: 'object' }
+      >['slots'][number][] = [];
       for (const key of Reflect.ownKeys(cell.value as object)) {
         const descriptor = Object.getOwnPropertyDescriptor(cell.value, key);
         if (descriptor === undefined) {
-          throw new Error("missing own property descriptor");
+          throw new Error('missing own property descriptor');
         }
         if (!descriptor.enumerable) {
           continue;
         }
-        if ("value" in descriptor) {
-          slots.push(Object.freeze({ kind: "child" }));
+        if ('value' in descriptor) {
+          slots.push(Object.freeze({ kind: 'child' }));
           continue;
         }
         const segment =
-          typeof key === "string"
+          typeof key === 'string'
             ? factory.property(key, undefined).segment
             : factory.symbol(key, undefined).segment;
         slots.push(
           Object.freeze({
-            kind: "omitted",
+            kind: 'omitted',
             path: this.traversal.appendPath(cell.pathInfo, segment).path,
           }),
         );
       }
       return Object.freeze({
-        kind: "object",
+        kind: 'object',
         slots: Object.freeze(slots),
       });
     } catch (cause) {
-      return Object.freeze({ kind: "unreadable", cause });
+      return Object.freeze({ kind: 'unreadable', cause });
     }
   }
 
   drainDiagnostics(): readonly AdapterDiagnostic[] {
-    const drained = Object.freeze([
-      ...this.diagnostics,
-    ]) as readonly AdapterDiagnostic[];
+    const drained = Object.freeze([...this.diagnostics]) as readonly AdapterDiagnostic[];
     this.diagnostics.length = 0;
     return drained;
   }
@@ -533,7 +487,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
       newCacheKeys: new Set<string>(),
       mutatedPreExistingCells: new Map<OccurrenceCell, MutableCellFields>(),
       addedReferenceIdentities: [] as object[],
-      outcome: "active",
+      outcome: 'active',
     };
     this.explorationStack.push(transaction);
     let result: T;
@@ -551,15 +505,15 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
       commit: () => {
         // 아무 것도 되돌리지 않는다 — 변화는 이미 실제 occurrences/referenceTargets에
         // 반영돼 있으므로 "확정"은 그저 이후 rollback() 호출을 막는 것뿐이다.
-        if (transaction.outcome === "active") {
-          transaction.outcome = "committed";
+        if (transaction.outcome === 'active') {
+          transaction.outcome = 'committed';
         }
       },
       rollback: () => {
-        if (transaction.outcome !== "active") {
+        if (transaction.outcome !== 'active') {
           return;
         }
-        transaction.outcome = "rolled-back";
+        transaction.outcome = 'rolled-back';
         for (const cacheKey of transaction.newCacheKeys) {
           this.occurrences.delete(cacheKey);
         }
@@ -606,25 +560,19 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     });
   }
 
-  reportCopyDiagnostic(
-    node: ResolvedNode,
-    code: AdapterDiagnostic["code"],
-    cause?: unknown,
-  ): void {
-    this.reportAdapterFailure(node, "copy", code, cause);
+  reportCopyDiagnostic(node: ResolvedNode, code: AdapterDiagnostic['code'], cause?: unknown): void {
+    this.reportAdapterFailure(node, 'copy', code, cause);
   }
 
   reportAdapterFailure(
     node: ResolvedNode,
-    phase: AdapterDiagnostic["phase"],
-    code: AdapterDiagnostic["code"],
+    phase: AdapterDiagnostic['phase'],
+    code: AdapterDiagnostic['code'],
     cause?: unknown,
   ): void {
     const pathInfo = this.traversal.internPath(node.path);
-    const cell = this.occurrences.get(
-      createOccurrenceCacheKey(pathInfo, node.parentKind),
-    );
-    if (cell === undefined || cell.state.documentKind === "reference") {
+    const cell = this.occurrences.get(createOccurrenceCacheKey(pathInfo, node.parentKind));
+    if (cell === undefined || cell.state.documentKind === 'reference') {
       return;
     }
     this.applyFailure(
@@ -633,13 +581,13 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
       code,
       cause,
       phase,
-      cell.isBuiltIn ? "invalid" : "opaque",
+      cell.isBuiltIn ? 'invalid' : 'opaque',
       cell.state.presentation.shape,
     );
   }
 
   reportRenderFailure(node: ResolvedNode, cause: unknown): void {
-    this.reportAdapterFailure(node, "render", "ADAPTER_THROW", cause);
+    this.reportAdapterFailure(node, 'render', 'ADAPTER_THROW', cause);
   }
 
   getFailureRevision(): number {
@@ -671,8 +619,8 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
           adapter.id,
           matched.code,
           matched.cause,
-          "match",
-          "opaque",
+          'match',
+          'opaque',
           shapeForAdapter(adapter),
         );
         return cell;
@@ -694,10 +642,10 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
         this.applyFailure(
           cell,
           adapter.id,
-          "INVALID_RESULT",
+          'INVALID_RESULT',
           undefined,
-          "children",
-          "opaque",
+          'children',
+          'opaque',
           shapeForAdapter(adapter),
         );
         return cell;
@@ -715,8 +663,8 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
           adapter.id,
           presented.code,
           presented.cause,
-          "present",
-          "opaque",
+          'present',
+          'opaque',
           shapeForAdapter(adapter),
         );
         return cell;
@@ -734,20 +682,15 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
       return cell;
     }
 
-    const builtIn = materializeBuiltInState(
-      value,
-      pathInfo.path,
-      parentKind,
-      this.id,
-    );
+    const builtIn = materializeBuiltInState(value, pathInfo.path, parentKind, this.id);
     if (!builtIn.ok) {
       this.applyFailure(
         cell,
         null,
         builtIn.code,
         builtIn.cause,
-        "present",
-        "invalid",
+        'present',
+        'invalid',
         builtIn.shape,
       );
       return cell;
@@ -782,8 +725,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     // 유한하므로 각각 redaction 표현을 유지한다.
     const isCycle = visitedPaths.some(
       (stored) =>
-        stored.length < pathInfo.path.length &&
-        isPathPrefix(stored, pathInfo.path, this.traversal),
+        stored.length < pathInfo.path.length && isPathPrefix(stored, pathInfo.path, this.traversal),
     );
     if (!isCycle) {
       visitedPaths.push(pathInfo.path);
@@ -800,17 +742,15 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     const target = this.referenceTargets.get(identity);
     if (target === undefined) {
       this.referenceTargets.set(identity, cell.pathInfo.path);
-      this.explorationStack[this.explorationStack.length - 1]?.addedReferenceIdentities.push(identity);
+      this.explorationStack[this.explorationStack.length - 1]?.addedReferenceIdentities.push(
+        identity,
+      );
       return false;
     }
 
-    const referenceKind = isPathPrefix(
-      target,
-      cell.pathInfo.path,
-      this.traversal,
-    )
-      ? "circular"
-      : "shared";
+    const referenceKind = isPathPrefix(target, cell.pathInfo.path, this.traversal)
+      ? 'circular'
+      : 'shared';
     cell.compiledAdapter = undefined;
     cell.adapterFailure = undefined;
     cell.state = createReferenceState(referenceKind, target);
@@ -823,31 +763,26 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     shape: CompiledCollectionShape<unknown>,
   ): AdapterChildCollectionResult {
     const factory = this.traversal.createChildFactory<unknown>(
-      cell.adapterId ?? "unknown",
+      cell.adapterId ?? 'unknown',
       cell.value,
     );
     try {
-      return materializeAdapterChildren(
-        shape.children(cell.value, factory),
-        this.traversal,
-      );
+      return materializeAdapterChildren(shape.children(cell.value, factory), this.traversal);
     } catch (cause) {
       return {
         ok: false,
-        code: "ADAPTER_THROW" as const,
+        code: 'ADAPTER_THROW' as const,
         cause,
       };
     }
   }
 
-  private collectBuiltInChildren(
-    cell: OccurrenceCell,
-  ): BuiltInChildCollectionResult {
+  private collectBuiltInChildren(cell: OccurrenceCell): BuiltInChildCollectionResult {
     const inspection = inspectBuiltInValue(cell.value);
     if (!inspection.ok) {
       return {
         ok: false,
-        code: "UNREADABLE_VALUE" as const,
+        code: 'UNREADABLE_VALUE' as const,
         cause: inspection.cause,
       };
     }
@@ -859,10 +794,7 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     children: readonly MaterializedChild[],
   ): readonly ResolvedChild[] {
     const resolved = children.map((child) => {
-      const childPathInfo = this.traversal.appendPath(
-        cell.pathInfo,
-        child.segment,
-      );
+      const childPathInfo = this.traversal.appendPath(cell.pathInfo, child.segment);
       return this.resolveChild(cell, child, childPathInfo);
     });
     return Object.freeze(resolved);
@@ -877,15 +809,15 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
       segment: pathInfo.path[pathInfo.path.length - 1]!,
       path: pathInfo.path,
       replacement: child.replacement,
-      node: this.resolveOccurrence(child.value, pathInfo, "collection").node,
+      node: this.resolveOccurrence(child.value, pathInfo, 'collection').node,
     }) as ResolvedChild;
   }
 
   private failOccurrence(
     cell: OccurrenceCell,
     diagnostic: AdapterDiagnostic,
-    failureKind: "opaque" | "invalid",
-    shape: SemanticPresentation["shape"],
+    failureKind: 'opaque' | 'invalid',
+    shape: SemanticPresentation['shape'],
   ): readonly ResolvedChild[] {
     this.applyFailure(
       cell,
@@ -903,11 +835,11 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
   private applyFailure(
     cell: OccurrenceCell,
     adapterId: string | null,
-    code: AdapterDiagnostic["code"],
+    code: AdapterDiagnostic['code'],
     cause: unknown,
-    phase: AdapterDiagnostic["phase"],
-    failureKind: "opaque" | "invalid",
-    shape: SemanticPresentation["shape"],
+    phase: AdapterDiagnostic['phase'],
+    failureKind: 'opaque' | 'invalid',
+    shape: SemanticPresentation['shape'],
   ): void {
     const alreadyApplied =
       cell.adapterId === adapterId &&
@@ -918,9 +850,9 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
     if (!alreadyApplied) {
       cell.adapterId = adapterId;
       cell.state =
-        failureKind === "invalid"
+        failureKind === 'invalid'
           ? createInvalidState(shape)
-          : createOpaqueState("Opaque", OPAQUE_SUMMARY, shape);
+          : createOpaqueState('Opaque', OPAQUE_SUMMARY, shape);
       cell.children = EMPTY_CHILDREN;
       cell.adapterFailure = Object.freeze({ phase, code });
       this.failureState.revision += 1;
@@ -967,11 +899,9 @@ class SnapshotImpl<Root> implements ChildAccessValueSnapshot<Root> {
 function compileConsumerAdapters(
   adapters: readonly ValueAdapter[],
 ): readonly CompiledValueAdapter<unknown>[] {
-  const copiedAdapters = copyDenseOwnDataArray(adapters, "consumer adapters");
+  const copiedAdapters = copyDenseOwnDataArray(adapters, 'consumer adapters');
   const seen = new Set<string>();
-  const compiledAdapters = new Array<CompiledValueAdapter<unknown>>(
-    copiedAdapters.length,
-  );
+  const compiledAdapters = new Array<CompiledValueAdapter<unknown>>(copiedAdapters.length);
   for (let index = 0; index < copiedAdapters.length; index += 1) {
     const adapter = copiedAdapters[index]!;
     validateAdapterId(adapter.id);
@@ -980,13 +910,9 @@ function compileConsumerAdapters(
     }
     seen.add(adapter.id);
 
-    const compiled = (adapter as InternalValueAdapter<unknown>)[
-      compiledAdapterSymbol
-    ];
+    const compiled = (adapter as InternalValueAdapter<unknown>)[compiledAdapterSymbol];
     if (compiled === undefined) {
-      throw new Error(
-        `adapter "${adapter.id}" is not a compiled value adapter`,
-      );
+      throw new Error(`adapter "${adapter.id}" is not a compiled value adapter`);
     }
     compiledAdapters[index] = compiled;
   }
@@ -995,19 +921,14 @@ function compileConsumerAdapters(
 
 function validateAdapterId(id: string): void {
   if (id.trim().length === 0) {
-    throw new Error("adapter ID must be non-empty");
+    throw new Error('adapter ID must be non-empty');
   }
   if (id.startsWith(RESERVED_ADAPTER_ID_PREFIX)) {
-    throw new Error(
-      `adapter ID must not use the reserved "${RESERVED_ADAPTER_ID_PREFIX}" prefix`,
-    );
+    throw new Error(`adapter ID must not use the reserved "${RESERVED_ADAPTER_ID_PREFIX}" prefix`);
   }
 }
 
-function createOccurrenceCacheKey(
-  pathInfo: InternedPath,
-  parentKind: ParentKind,
-): string {
+function createOccurrenceCacheKey(pathInfo: InternedPath, parentKind: ParentKind): string {
   return JSON.stringify({
     parentKind,
     path: pathInfo.presentationKey,
@@ -1025,9 +946,9 @@ function createOccurrenceCell(
     parentKind,
     adapterId: null,
     isBuiltIn: false,
-    state: createOpaqueState("Opaque", OPAQUE_SUMMARY),
+    state: createOpaqueState('Opaque', OPAQUE_SUMMARY),
     node: undefined,
-  } as Omit<OccurrenceCell, "node"> & { node?: ResolvedNode };
+  } as Omit<OccurrenceCell, 'node'> & { node?: ResolvedNode };
   cell.node = createResolvedNode(cell as OccurrenceCell);
   return cell as OccurrenceCell;
 }
@@ -1080,9 +1001,7 @@ function createResolvedNode(cell: OccurrenceCell): ResolvedNode {
     delimiters: {
       enumerable: true,
       get() {
-        return cell.state.documentKind === "reference"
-          ? undefined
-          : cell.state.delimiters;
+        return cell.state.documentKind === 'reference' ? undefined : cell.state.delimiters;
       },
     },
     compiledAdapter: {
@@ -1116,20 +1035,20 @@ function matchAdapter(
     if (!sync.ok) {
       return {
         ok: false,
-        code: "ADAPTER_THROW",
+        code: 'ADAPTER_THROW',
         cause: sync.cause,
       };
     }
     if (sync.isPromiseLike) {
       return {
         ok: false,
-        code: "ASYNC_RESULT",
+        code: 'ASYNC_RESULT',
       };
     }
     if (result !== true && result !== false) {
       return {
         ok: false,
-        code: "INVALID_RESULT",
+        code: 'INVALID_RESULT',
       };
     }
     return {
@@ -1139,7 +1058,7 @@ function matchAdapter(
   } catch (cause) {
     return {
       ok: false,
-      code: "ADAPTER_THROW",
+      code: 'ADAPTER_THROW',
       cause,
     };
   }
@@ -1162,26 +1081,23 @@ function materializePresentation(
     if (!sync.ok) {
       return {
         ok: false,
-        code: "ADAPTER_THROW",
+        code: 'ADAPTER_THROW',
         cause: sync.cause,
       };
     }
     if (sync.isPromiseLike) {
       return {
         ok: false,
-        code: "ASYNC_RESULT",
+        code: 'ASYNC_RESULT',
       };
     }
-    const materialized = materializeSemanticPresentationInput(
-      raw,
-      shape.kind === "collection",
-    );
+    const materialized = materializeSemanticPresentationInput(raw, shape.kind === 'collection');
 
     return {
       ok: true,
       presentation: Object.freeze({
-        status: shape.kind === "opaque" ? "opaque" : "ready",
-        shape: shape.kind === "collection" ? "collection" : "scalar",
+        status: shape.kind === 'opaque' ? 'opaque' : 'ready',
+        shape: shape.kind === 'collection' ? 'collection' : 'scalar',
         kind: materialized.kind,
         typeLabel: materialized.typeLabel,
         summary: materialized.summary,
@@ -1190,23 +1106,19 @@ function materializePresentation(
       }),
       delimiters: materialized.delimiters,
       documentKind:
-        shape.kind === "collection"
-          ? "collection"
-          : shape.kind === "opaque"
-            ? "opaque"
-            : "scalar",
+        shape.kind === 'collection' ? 'collection' : shape.kind === 'opaque' ? 'opaque' : 'scalar',
     };
   } catch (cause) {
     if (cause instanceof InvalidSemanticPresentationError) {
       return {
         ok: false,
-        code: "INVALID_RESULT",
+        code: 'INVALID_RESULT',
         cause,
       };
     }
     return {
       ok: false,
-      code: "ADAPTER_THROW",
+      code: 'ADAPTER_THROW',
       cause,
     };
   }
@@ -1223,7 +1135,7 @@ function materializeBuiltInState(
     if (!matched.ok) {
       return {
         ok: false,
-        code: "UNREADABLE_VALUE",
+        code: 'UNREADABLE_VALUE',
         cause: matched.cause,
         shape: shapeForAdapter(adapter),
       };
@@ -1232,17 +1144,11 @@ function materializeBuiltInState(
       continue;
     }
 
-    const presented = materializePresentation(
-      adapter.shape,
-      value,
-      path,
-      parentKind,
-      snapshotId,
-    );
+    const presented = materializePresentation(adapter.shape, value, path, parentKind, snapshotId);
     if (!presented.ok) {
       return {
         ok: false,
-        code: "UNREADABLE_VALUE",
+        code: 'UNREADABLE_VALUE',
         cause: presented.cause,
         shape: shapeForAdapter(adapter),
       };
@@ -1263,28 +1169,23 @@ function materializeBuiltInState(
   if (!inspection.ok) {
     return {
       ok: false,
-      code: "UNREADABLE_VALUE",
+      code: 'UNREADABLE_VALUE',
       cause: inspection.cause,
       shape: inspection.recognizedShape,
     };
   }
-  if (inspection.kind === "array") {
+  if (inspection.kind === 'array') {
     return {
       ok: true,
       adapterId: null,
-      state: createReadyState(
-        "collection",
-        "array",
-        "Array",
-        `${inspection.length}`,
-      ),
+      state: createReadyState('collection', 'array', 'Array', `${inspection.length}`),
     };
   }
-  if (inspection.kind === "plain-object") {
+  if (inspection.kind === 'plain-object') {
     return {
       ok: true,
       adapterId: null,
-      state: createReadyState("collection", "object", "Object", "Object"),
+      state: createReadyState('collection', 'object', 'Object', 'Object'),
     };
   }
 
@@ -1293,29 +1194,29 @@ function materializeBuiltInState(
     return {
       ok: true,
       adapterId: null,
-      state: createOpaqueState(typeLabel, `[${typeLabel}]`, "scalar"),
+      state: createOpaqueState(typeLabel, `[${typeLabel}]`, 'scalar'),
     };
   } catch (cause) {
     return {
       ok: false,
-      code: "UNREADABLE_VALUE",
+      code: 'UNREADABLE_VALUE',
       cause,
-      shape: "scalar",
+      shape: 'scalar',
     };
   }
 }
 
 function createReadyState(
-  shape: SemanticPresentation["shape"],
+  shape: SemanticPresentation['shape'],
   kind: string,
   typeLabel: string,
   summary: string,
-  tone?: SemanticPresentation["tone"],
+  tone?: SemanticPresentation['tone'],
 ): SemanticNodeState {
   return {
-    documentKind: shape === "collection" ? "collection" : "scalar",
+    documentKind: shape === 'collection' ? 'collection' : 'scalar',
     presentation: Object.freeze({
-      status: "ready",
+      status: 'ready',
       shape,
       kind,
       typeLabel,
@@ -1328,59 +1229,52 @@ function createReadyState(
 function createOpaqueState(
   typeLabel: string,
   summary: string,
-  shape: SemanticPresentation["shape"] = "scalar",
+  shape: SemanticPresentation['shape'] = 'scalar',
 ): SemanticNodeState {
   return {
-    documentKind: "opaque",
+    documentKind: 'opaque',
     presentation: Object.freeze({
-      status: "opaque",
+      status: 'opaque',
       shape,
-      kind: "opaque",
+      kind: 'opaque',
       typeLabel,
       summary,
-      tone: "warning",
+      tone: 'warning',
     }),
   };
 }
 
-function createInvalidState(
-  shape: SemanticPresentation["shape"] = "scalar",
-): SemanticNodeState {
+function createInvalidState(shape: SemanticPresentation['shape'] = 'scalar'): SemanticNodeState {
   return {
-    documentKind: "invalid",
+    documentKind: 'invalid',
     presentation: Object.freeze({
-      status: "invalid",
+      status: 'invalid',
       shape,
-      kind: "invalid",
-      typeLabel: "Invalid",
+      kind: 'invalid',
+      typeLabel: 'Invalid',
       summary: INVALID_SUMMARY,
-      tone: "error",
+      tone: 'error',
     }),
   };
 }
 
 function createReferenceState(
-  referenceKind: ReferencePresentation["referenceKind"],
+  referenceKind: ReferencePresentation['referenceKind'],
   target: DocumentPath,
 ): ReferenceNodeState {
   return {
-    documentKind: "reference",
+    documentKind: 'reference',
     presentation: Object.freeze({
-      status: "reference",
+      status: 'reference',
       referenceKind,
       target,
-      summary:
-        referenceKind === "circular"
-          ? "Circular Reference"
-          : "Shared Reference",
+      summary: referenceKind === 'circular' ? 'Circular Reference' : 'Shared Reference',
     }),
   };
 }
 
 function isReferenceable(value: unknown): value is object {
-  return (
-    value !== null && (typeof value === "object" || typeof value === "function")
-  );
+  return value !== null && (typeof value === 'object' || typeof value === 'function');
 }
 
 function isPathPrefix(
@@ -1393,39 +1287,36 @@ function isPathPrefix(
   }
   return prefix.every(
     (segment, index) =>
-      traversal.segmentIdentityKey(segment) ===
-      traversal.segmentIdentityKey(path[index]!),
+      traversal.segmentIdentityKey(segment) === traversal.segmentIdentityKey(path[index]!),
   );
 }
 
-function shapeForAdapter(
-  adapter: CompiledValueAdapter<unknown>,
-): SemanticPresentation["shape"] {
-  return adapter.shape.kind === "collection" ? "collection" : "scalar";
+function shapeForAdapter(adapter: CompiledValueAdapter<unknown>): SemanticPresentation['shape'] {
+  return adapter.shape.kind === 'collection' ? 'collection' : 'scalar';
 }
 
 function readOpaqueTypeLabel(value: unknown): string {
-  if (typeof value === "function") {
-    return "Function";
+  if (typeof value === 'function') {
+    return 'Function';
   }
-  if (value === null || typeof value !== "object") {
+  if (value === null || typeof value !== 'object') {
     return typeof value;
   }
 
-  const ctor = Reflect.get(value, "constructor");
-  if (ctor !== null && typeof ctor === "object") {
-    const name = Reflect.get(ctor, "name");
-    if (typeof name === "string" && name.length > 0) {
+  const ctor = Reflect.get(value, 'constructor');
+  if (ctor !== null && typeof ctor === 'object') {
+    const name = Reflect.get(ctor, 'name');
+    if (typeof name === 'string' && name.length > 0) {
       return name;
     }
   }
-  if (typeof ctor === "function") {
-    const name = Reflect.get(ctor, "name");
-    if (typeof name === "string" && name.length > 0) {
+  if (typeof ctor === 'function') {
+    const name = Reflect.get(ctor, 'name');
+    if (typeof name === 'string' && name.length > 0) {
       return name;
     }
   }
-  return "Object";
+  return 'Object';
 }
 
 export function createValueSnapshot<Root>(

@@ -145,10 +145,7 @@ describe('PIT-004 재등록 후 DOM focus 복구', () => {
       .build();
     const screen = render(
       <StrictMode>
-        <Inspecta
-          value={{ token: 'value', label: 'before' }}
-          adapters={[labeledEntry]}
-        />
+        <Inspecta value={{ token: 'value', label: 'before' }} adapters={[labeledEntry]} />
       </StrictMode>,
     );
     const root = focusRootViaHome(screen.container);
@@ -158,10 +155,7 @@ describe('PIT-004 재등록 후 DOM focus 복구', () => {
 
     screen.rerender(
       <StrictMode>
-        <Inspecta
-          value={{ token: 'value', label: 'after' }}
-          adapters={[labeledEntry]}
-        />
+        <Inspecta value={{ token: 'value', label: 'after' }} adapters={[labeledEntry]} />
       </StrictMode>,
     );
 
@@ -225,10 +219,7 @@ describe('PIT-004 재등록 후 DOM focus 복구', () => {
     try {
       const screen = render(
         <StrictMode>
-          <Inspecta
-            value={{ token: 'value', label: 'before' }}
-            adapters={[labeledEntry]}
-          />
+          <Inspecta value={{ token: 'value', label: 'before' }} adapters={[labeledEntry]} />
         </StrictMode>,
         { container: mountPoint },
       );
@@ -240,10 +231,7 @@ describe('PIT-004 재등록 후 DOM focus 복구', () => {
 
       screen.rerender(
         <StrictMode>
-          <Inspecta
-            value={{ token: 'value', label: 'after' }}
-            adapters={[labeledEntry]}
-          />
+          <Inspecta value={{ token: 'value', label: 'after' }} adapters={[labeledEntry]} />
         </StrictMode>,
       );
 
@@ -752,9 +740,7 @@ describe('focus 소유권 판정은 사후 스냅샷 추론이 아니라 focusin
     // toggle 버튼에서 a treeitem으로 강제로 튀었다. 13차 수정은 분기 2가 `false`(이동
     // 불허)를 반환하므로 toggle 버튼이 focus를 유지한다.
     const onChange = vi.fn();
-    const screen = render(
-      <Inspecta value={{ a: 1, b: { z: 2 }, c: 1 }} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={{ a: 1, b: { z: 2 }, c: 1 }} onChange={onChange} />);
     const root = focusRootViaHome(screen.container);
     fireEvent.keyDown(root, { key: 'ArrowDown' }); // root -> a
     const itemA = screen.getByRole('treeitem', { name: /^a Number 1/ });
@@ -1289,11 +1275,7 @@ describe('가상 projection generation focus pin', () => {
   it('snapshot 교체 뒤 실제 focused row를 새 projection에 다시 pin한다', async () => {
     const first = Array.from({ length: 5_000 }, (_, index) => index);
     const screen = render(
-      <Inspecta
-        value={first}
-        groupArraysAfterLength={10_000}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={first} groupArraysAfterLength={10_000} virtualization={{ height: 480 }} />,
     );
     const focused = screen.getByRole('treeitem', { name: /^5 Number/ });
     focused.focus();
@@ -1302,14 +1284,12 @@ describe('가상 projection generation focus pin', () => {
     second[5] = 5_005;
 
     screen.rerender(
-      <Inspecta
-        value={second}
-        groupArraysAfterLength={10_000}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={second} groupArraysAfterLength={10_000} virtualization={{ height: 480 }} />,
     );
     expect(focused).toHaveAccessibleName(/^5 Number 5005/);
-    const viewport = screen.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    const viewport = screen.container.querySelector<HTMLElement>(
+      '[data-inspecta-virtual-viewport]',
+    );
     if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 100_000;
     fireEvent.scroll(viewport);
@@ -1338,14 +1318,12 @@ describe('가상 projection generation focus pin', () => {
     expect(focused).toHaveFocus();
 
     screen.rerender(
-      <Inspecta
-        value={value}
-        groupArraysAfterLength={10_000}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={value} groupArraysAfterLength={10_000} virtualization={{ height: 480 }} />,
     );
     expect(focused).toHaveFocus();
-    const viewport = screen.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    const viewport = screen.container.querySelector<HTMLElement>(
+      '[data-inspecta-virtual-viewport]',
+    );
     if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 100_000;
     fireEvent.scroll(viewport);
@@ -1565,7 +1543,9 @@ describe('edit textarea/add-key input의 focus 진입과 키보드 lifecycle', (
     try {
       screen = render(<Inspecta value={{ a: 1 }} onChange={onChange} />);
       fireEvent.click(screen.getByRole('button', { name: /^Edit a value/ }));
-      fireEvent.change(screen.getByRole('textbox', { name: /^a value/ }), { target: { value: '2' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /^a value/ }), {
+        target: { value: '2' },
+      });
 
       fireEvent.click(screen.getByRole('button', { name: /^Apply edit/ }));
 
@@ -1888,7 +1868,9 @@ describe('삭제 후 focus recovery', () => {
       return (
         <div
           onClick={(event) => {
-            if ((event.target as HTMLElement).getAttribute('aria-label') === 'Dismiss change error') {
+            if (
+              (event.target as HTMLElement).getAttribute('aria-label') === 'Dismiss change error'
+            ) {
               event.currentTarget.querySelector<HTMLElement>('[aria-label="외부 입력"]')?.focus();
             }
           }}
@@ -1930,8 +1912,12 @@ describe('삭제 후 focus recovery', () => {
       return (
         <div
           onClick={(event) => {
-            if ((event.target as HTMLElement).getAttribute('aria-label') === 'Dismiss change error') {
-              event.currentTarget.querySelector<HTMLButtonElement>('button[aria-label^="Delete a"]')?.click();
+            if (
+              (event.target as HTMLElement).getAttribute('aria-label') === 'Dismiss change error'
+            ) {
+              event.currentTarget
+                .querySelector<HTMLButtonElement>('button[aria-label^="Delete a"]')
+                ?.click();
             }
           }}
         >
@@ -2041,7 +2027,7 @@ describe('삭제 후 focus recovery', () => {
     const nextRoot = (onChange.mock.calls.at(-1)![0] as { nextRoot: unknown }).nextRoot;
     screen.rerender(<Inspecta value={nextRoot} onChange={onChange} onSelect={onSelect} />);
 
-    expect(screen.queryByRole('treeitem', { name: /^a /})).not.toBeInTheDocument();
+    expect(screen.queryByRole('treeitem', { name: /^a / })).not.toBeInTheDocument();
     expect(root).toHaveFocus();
     expect(root).toHaveAttribute('tabindex', '0');
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -2210,7 +2196,9 @@ describe('명시적 삭제는 pruneUnregistered로 model 기록을 정리한다'
 
     // 같은 키 이름, 같은 shape으로 다시 추가한다.
     fireEvent.click(screen.getByRole('button', { name: /^Add item to root/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: /^New key/ }), { target: { value: 'child' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^New key/ }), {
+      target: { value: 'child' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /^Apply add/ }));
 
     // pruneUnregistered가 정리하지 않았다면 이전 explicitExpanded=false가 재사용되어
@@ -2220,9 +2208,7 @@ describe('명시적 삭제는 pruneUnregistered로 model 기록을 정리한다'
 
   it('accepted 삭제가 canonical echo 없이 끝난 뒤 collapse/remount를 영구 삭제로 오인하지 않는다', () => {
     const onChange = vi.fn(() => ({ status: 'accepted' as const }));
-    const screen = render(
-      <Inspecta value={{ child: { nested: 1 } }} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={{ child: { nested: 1 } }} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: /^child.*collapse/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Delete child/ }));
@@ -2312,7 +2298,9 @@ describe('명시적 삭제는 pruneUnregistered로 model 기록을 정리한다'
     await act(async () => resolve({ status: 'accepted' }));
 
     fireEvent.click(screen.getByRole('button', { name: /^Add item to root/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: /^New key/ }), { target: { value: 'child' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^New key/ }), {
+      target: { value: 'child' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /^Apply add/ }));
 
     expect(screen.getByRole('treeitem', { name: /^nested Number 1/ })).toBeInTheDocument();
@@ -2348,9 +2336,7 @@ describe('명시적 삭제는 pruneUnregistered로 model 기록을 정리한다'
 
   it('pending 삭제 도중 arbitrary root 교체가 같은 commit에서 origin을 unmount해도 model 기록을 지우지 않는다', () => {
     const onChange = vi.fn(() => new Promise<void>(() => {}));
-    const screen = render(
-      <Inspecta value={{ child: { a: 1 }, other: 0 }} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={{ child: { a: 1 }, other: 0 }} onChange={onChange} />);
 
     // 기본값은 펼쳐진 상태다 — 수동으로 접는다.
     expect(screen.getByRole('treeitem', { name: /^a Number 1/ })).toBeInTheDocument();
@@ -2382,9 +2368,7 @@ describe('명시적 삭제는 pruneUnregistered로 model 기록을 정리한다'
 
   it('다른 mutation pending 중 무시된 삭제는 영구 삭제 marker를 남기지 않는다', () => {
     const onChange = vi.fn(() => new Promise<void>(() => {}));
-    const screen = render(
-      <Inspecta value={{ a: 1, child: { nested: 1 } }} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={{ a: 1, child: { nested: 1 } }} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: /^child.*collapse/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Edit a value/ }));

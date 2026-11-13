@@ -13,9 +13,7 @@ async function readActualAnchor(page: Page): Promise<ActualAnchorSnapshot | null
   return page.locator(viewport).evaluate((node) => {
     const viewportElement = node as HTMLElement;
     const viewportBox = viewportElement.getBoundingClientRect();
-    const rows = Array.from(
-      viewportElement.querySelectorAll<HTMLElement>('[role="treeitem"]'),
-    );
+    const rows = Array.from(viewportElement.querySelectorAll<HTMLElement>('[role="treeitem"]'));
     const visible = rows
       .map((row) => ({ row, box: row.getBoundingClientRect() }))
       .filter(({ box }) => box.bottom > viewportBox.top && box.top < viewportBox.bottom)
@@ -48,7 +46,9 @@ async function markGrowthTarget(page: Page): Promise<string | null> {
   });
 }
 
-test('initial DOM을 제한하고 offscreen target을 scroll과 mount 뒤 focus·activation한다', async ({ page }) => {
+test('initial DOM을 제한하고 offscreen target을 scroll과 mount 뒤 focus·activation한다', async ({
+  page,
+}) => {
   await page.goto('/virtual.html?mode=virtual');
   await expect(page.locator(viewport)).toHaveCount(1);
   expect(await page.getByRole('treeitem').count()).toBeLessThanOrEqual(64);
@@ -63,12 +63,12 @@ test('initial DOM을 제한하고 offscreen target을 scroll과 mount 뒤 focus�
   await expect
     .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.selectionCount))
     .toBe(1);
-  await expect
-    .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount))
-    .toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount)).toBe(1);
 });
 
-test('flat virtual tree는 roving active row를 하나만 유지하고 keyboard activation을 한 번 전달한다', async ({ page }) => {
+test('flat virtual tree는 roving active row를 하나만 유지하고 keyboard activation을 한 번 전달한다', async ({
+  page,
+}) => {
   await page.goto('/virtual.html?mode=virtual');
   const tree = page.getByRole('tree', { name: 'root' });
   const root = page.getByRole('treeitem', { name: /^root/ });
@@ -102,9 +102,7 @@ test('검색 path도 같은 offscreen delivery로 정확히 한 번 선택한다
   await expect
     .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.selectionCount))
     .toBe(1);
-  await expect
-    .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount))
-    .toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount)).toBe(1);
 });
 
 test('offscreen reference는 canonical target으로 scroll한 뒤 focus한다', async ({ page }) => {
@@ -135,9 +133,7 @@ test('focus exit은 이전 delivery를 폐기하고 viewer 재진입도 되살�
   await expect(target).toHaveCount(1);
   await expect(page.getByRole('textbox', { name: 'Outside focus' })).toBeFocused();
   await target.getByRole('button', { name: /^Copy 90000/ }).focus();
-  await expect
-    .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount))
-    .toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.focusCount)).toBe(1);
   await expect
     .poll(() => page.evaluate(() => window.__INSPECTA_VIRTUAL_TEST__.selectionCount))
     .toBe(0);
@@ -196,7 +192,9 @@ test('측정된 short rows는 빈틈 없이 visible viewport를 덮는다', asyn
   }
 });
 
-test('ResizeObserver 측정은 native anchoring과 중복 없이 actual viewport anchor를 보존한다', async ({ page }) => {
+test('ResizeObserver 측정은 native anchoring과 중복 없이 actual viewport anchor를 보존한다', async ({
+  page,
+}) => {
   await page.goto('/virtual.html?mode=anchor');
   const virtualViewport = page.locator(viewport);
   await expect(virtualViewport).toHaveCount(1);
@@ -247,7 +245,7 @@ test('ResizeObserver 측정은 native anchoring과 중복 없이 actual viewport
   expect(Math.abs(scrollDelta - heightDelta)).toBeLessThan(1);
   expect(after.label).toBe(before.label);
   expect(Math.abs(after.inset - before.inset)).toBeLessThan(1);
-  expect(
-    await virtualViewport.evaluate((node) => getComputedStyle(node).overflowAnchor),
-  ).toBe('none');
+  expect(await virtualViewport.evaluate((node) => getComputedStyle(node).overflowAnchor)).toBe(
+    'none',
+  );
 });

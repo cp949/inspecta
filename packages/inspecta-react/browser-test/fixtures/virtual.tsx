@@ -1,9 +1,6 @@
 import { createRef, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import Inspecta, {
-  type InspectaHandle,
-  useJsonSearch,
-} from '../../src/index.js';
+import Inspecta, { type InspectaHandle, useJsonSearch } from '../../src/index.js';
 
 declare global {
   interface Window {
@@ -70,9 +67,7 @@ shortStyle.textContent = `
 document.head.append(shortStyle);
 
 function navigateTo(index: number): void {
-  viewerRef.current?.expandAndFocusPath([
-    { kind: 'index', index, label: String(index) },
-  ]);
+  viewerRef.current?.expandAndFocusPath([{ kind: 'index', index, label: String(index) }]);
 }
 
 function VirtualFixture() {

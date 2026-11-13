@@ -6,7 +6,10 @@ import { createValueSnapshot } from '../src/valueAdapters/snapshot.js';
 
 function scalarCodec<T>(value: T): EditCodec<T> {
   const node = createValueSnapshot(value, []).resolve(value, [], null);
-  if (node.compiledAdapter?.shape.kind !== 'scalar' || node.compiledAdapter.shape.edit === undefined) {
+  if (
+    node.compiledAdapter?.shape.kind !== 'scalar' ||
+    node.compiledAdapter.shape.edit === undefined
+  ) {
     throw new Error('expected a scalar edit codec');
   }
   return node.compiledAdapter.shape.edit as EditCodec<T>;
@@ -51,12 +54,9 @@ describe('내장 값 adapter', () => {
   });
 
   it('Function과 Error의 민감한 detail은 summary에 포함하지 않는다', () => {
-    const fn = createValueSnapshot(
-      function secret(a: string) {
-        return a;
-      },
-      [],
-    ).resolve(
+    const fn = createValueSnapshot(function secret(a: string) {
+      return a;
+    }, []).resolve(
       function secret(a: string) {
         return a;
       },
@@ -75,7 +75,9 @@ describe('내장 값 adapter', () => {
   it('Invalid Date를 유효하지 않은 값으로 격리한다', () => {
     const value = new Date(Number.NaN);
 
-    expect(createValueSnapshot(value, []).resolve(value, [], null).presentation.status).toBe('invalid');
+    expect(createValueSnapshot(value, []).resolve(value, [], null).presentation.status).toBe(
+      'invalid',
+    );
   });
 
   it('Date, RegExp, URL own override를 presentation과 edit format에 사용하지 않는다', () => {
@@ -91,7 +93,9 @@ describe('내장 값 adapter', () => {
       '2026-08-28T00:00:00.000Z',
     );
     expect(scalarCodec(date).format(date)).toBe('2026-08-28T00:00:00.000Z');
-    expect(createValueSnapshot(regexp, []).resolve(regexp, [], null).presentation.summary).toBe('/actual/g');
+    expect(createValueSnapshot(regexp, []).resolve(regexp, [], null).presentation.summary).toBe(
+      '/actual/g',
+    );
     expect(scalarCodec(regexp).format(regexp)).toBe('/actual/g');
     expect(createValueSnapshot(url, []).resolve(url, [], null).presentation.summary).toBe(
       'https://example.com/a',
@@ -128,10 +132,13 @@ describe('내장 값 adapter', () => {
     [Promise.resolve('later'), 'Promise'],
     [new WeakMap(), 'WeakMap'],
     [new WeakSet(), 'WeakSet'],
-    [new (class DomLike {
-      readonly nodeType = 1;
-      readonly nodeName = 'DIV';
-    })(), 'DOM-like value'],
+    [
+      new (class DomLike {
+        readonly nodeType = 1;
+        readonly nodeName = 'DIV';
+      })(),
+      'DOM-like value',
+    ],
     [new (class CustomValue {})(), 'custom class'],
   ])('%s는 %s일 때 terminal opaque fallback으로 남는다', (value) => {
     const node = createValueSnapshot(value, []).resolve(value, [], null);
@@ -143,13 +150,9 @@ describe('내장 값 adapter', () => {
   it('Map 객체 key label과 entry identity를 분리하고 Set 값도 entry로 노출한다', () => {
     const key = { id: 1 };
     const mapSnapshot = createValueSnapshot(new Map([[key, 'value']]), []);
-    const [mapEntry] = mapSnapshot.children(
-      mapSnapshot.resolve(mapSnapshot.rootValue, [], null),
-    );
+    const [mapEntry] = mapSnapshot.children(mapSnapshot.resolve(mapSnapshot.rootValue, [], null));
     const setSnapshot = createValueSnapshot(new Set(['value']), []);
-    const [setEntry] = setSnapshot.children(
-      setSnapshot.resolve(setSnapshot.rootValue, [], null),
-    );
+    const [setEntry] = setSnapshot.children(setSnapshot.resolve(setSnapshot.rootValue, [], null));
 
     expect(mapEntry?.path[0]).toMatchObject({
       kind: 'entry',

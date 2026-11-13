@@ -55,9 +55,7 @@ export interface VirtualizationOptions {
   readonly height: number;
 }
 
-export interface InspectaProps<
-  Root = unknown,
-> extends InspectaAppearanceProps {
+export interface InspectaProps<Root = unknown> extends InspectaAppearanceProps {
   readonly value: Root;
   readonly virtualization?: false | VirtualizationOptions;
   // adapters, copy, selection, change, 진단 관련 prop은 그대로 유지된다.
@@ -93,21 +91,21 @@ interface ProjectionInputs {
 }
 
 interface ItemId {
-  readonly kind: "document" | "array-group";
+  readonly kind: 'document' | 'array-group';
   readonly rawId: string;
 }
 
 type TreeIntent =
   | {
-      readonly type: "move";
-      readonly direction: "up" | "down" | "home" | "end";
+      readonly type: 'move';
+      readonly direction: 'up' | 'down' | 'home' | 'end';
     }
-  | { readonly type: "type-ahead"; readonly text: string }
-  | { readonly type: "expand"; readonly id: ItemId; readonly expanded: boolean }
-  | { readonly type: "activate"; readonly id: ItemId }
-  | { readonly type: "focus-actions"; readonly id: ItemId }
+  | { readonly type: 'type-ahead'; readonly text: string }
+  | { readonly type: 'expand'; readonly id: ItemId; readonly expanded: boolean }
+  | { readonly type: 'activate'; readonly id: ItemId }
+  | { readonly type: 'focus-actions'; readonly id: ItemId }
   | {
-      readonly type: "focus-path";
+      readonly type: 'focus-path';
       readonly path: DocumentPath;
       readonly activate: boolean;
     };
@@ -122,31 +120,30 @@ interface ProjectionFrame {
   readonly revision: number;
   readonly rows: readonly ProjectedRow[];
   readonly totalHeight: number;
-  readonly extent: "exact" | "estimated";
-  readonly busy: false | "indexing" | "seeking" | "type-ahead";
-  readonly performanceGrade:
-    "bounded-random" | "bounded-sequential" | "eager-fallback";
+  readonly extent: 'exact' | 'estimated';
+  readonly busy: false | 'indexing' | 'seeking' | 'type-ahead';
+  readonly performanceGrade: 'bounded-random' | 'bounded-sequential' | 'eager-fallback';
   readonly focusRequest: FocusRequest | null;
 }
 
 type ProjectionEvent =
-  | { readonly type: "replace-inputs"; readonly inputs: ProjectionInputs }
+  | { readonly type: 'replace-inputs'; readonly inputs: ProjectionInputs }
   | {
-      readonly type: "viewport";
+      readonly type: 'viewport';
       readonly scrollTop: number;
       readonly height: number;
     }
   | {
-      readonly type: "measure";
+      readonly type: 'measure';
       readonly revision: number;
       readonly rows: readonly {
         readonly id: ItemId;
         readonly height: number;
       }[];
     }
-  | { readonly type: "intent"; readonly intent: TreeIntent }
+  | { readonly type: 'intent'; readonly intent: TreeIntent }
   | {
-      readonly type: "mounted";
+      readonly type: 'mounted';
       readonly id: ItemId;
       readonly mounted: boolean;
     };
@@ -187,14 +184,14 @@ all-or-nothing이던 `ValueSnapshot.children()` 구현은 내부적으로 catalo
 
 실제로 보장되는 내용은 다음과 같다.
 
-| source 형태 | grade | 계약 |
-| --- | --- | --- |
-| 정확히 indexed된 source | `bounded-random` | window 읽기와 위치 확인이 요청한 행 수만큼만 걸린다 |
-| 크기를 아는 cursor source | `bounded-sequential` | 각 step은 work budget이 있지만 cold seek는 전체 O(N) 작업이 걸릴 수 있다 |
-| plain object | `eager-fallback` | `Reflect.ownKeys()`가 O(N) catalog를 만든다 — occurrence 해석과 DOM만 windowed된다 |
-| 일반 또는 sparse array | `eager-fallback` | enumerable own-index semantic을 보존하려면 index catalog가 필요하다 |
-| `sortKeys=true` | `eager-fallback` | 정확한 표시 순서를 위해 전체 catalog 정렬(O(N log N))이 필요하다 |
-| 기존 consumer `Iterable` | `eager-fallback` | 기존의 결정성·중복 segment·fail-closed 계약을 지키려면 전체 검증이 필요하다 |
+| source 형태               | grade                | 계약                                                                               |
+| ------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| 정확히 indexed된 source   | `bounded-random`     | window 읽기와 위치 확인이 요청한 행 수만큼만 걸린다                                |
+| 크기를 아는 cursor source | `bounded-sequential` | 각 step은 work budget이 있지만 cold seek는 전체 O(N) 작업이 걸릴 수 있다           |
+| plain object              | `eager-fallback`     | `Reflect.ownKeys()`가 O(N) catalog를 만든다 — occurrence 해석과 DOM만 windowed된다 |
+| 일반 또는 sparse array    | `eager-fallback`     | enumerable own-index semantic을 보존하려면 index catalog가 필요하다                |
+| `sortKeys=true`           | `eager-fallback`     | 정확한 표시 순서를 위해 전체 catalog 정렬(O(N log N))이 필요하다                   |
+| 기존 consumer `Iterable`  | `eager-fallback`     | 기존의 결정성·중복 segment·fail-closed 계약을 지키려면 전체 검증이 필요하다        |
 
 eager source에 대해 `bounded-random`을 보고하는 일은 없다. 하나의 frame은 그 frame에 기여하는 열린 collection 중 가장 약한 등급을 보고한다.
 

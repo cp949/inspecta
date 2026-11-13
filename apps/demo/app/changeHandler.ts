@@ -1,8 +1,8 @@
-import type { ChangeDecision, ChangeHandler } from "@cp949/inspecta-react";
+import type { ChangeDecision, ChangeHandler } from '@cp949/inspecta-react';
 
 export const ASYNC_DEMO_DELAY_MS = 700;
 
-export type ChangeMode = "sync" | "async-accept" | "async-reject";
+export type ChangeMode = 'sync' | 'async-accept' | 'async-reject';
 
 interface DemoChangeHandlerOptions<Root> {
   readonly mode: ChangeMode;
@@ -15,7 +15,7 @@ function waitForLocalChangeDelay(signal: AbortSignal): Promise<void> {
 
   return new Promise((resolve) => {
     const finish = () => {
-      signal.removeEventListener("abort", onAbort);
+      signal.removeEventListener('abort', onAbort);
       resolve();
     };
     const timer = window.setTimeout(finish, ASYNC_DEMO_DELAY_MS);
@@ -24,7 +24,7 @@ function waitForLocalChangeDelay(signal: AbortSignal): Promise<void> {
       finish();
     };
 
-    signal.addEventListener("abort", onAbort, { once: true });
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 
@@ -34,20 +34,20 @@ export function createDemoChangeHandler<Root>({
   waitForDelay = waitForLocalChangeDelay,
 }: DemoChangeHandlerOptions<Root>): ChangeHandler<Root> {
   return (event, { signal }) => {
-    if (mode === "sync") {
+    if (mode === 'sync') {
       setValue(event.nextRoot);
       return;
     }
 
     return waitForDelay(signal).then((): ChangeDecision => {
-      if (signal.aborted) return { status: "rejected" };
+      if (signal.aborted) return { status: 'rejected' };
 
-      if (mode === "async-reject") {
-        return { status: "rejected", message: "Demo: local async rejection" };
+      if (mode === 'async-reject') {
+        return { status: 'rejected', message: 'Demo: local async rejection' };
       }
 
       setValue(event.nextRoot);
-      return { status: "accepted" };
+      return { status: 'accepted' };
     });
   };
 }

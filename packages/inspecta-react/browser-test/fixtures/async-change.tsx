@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import Inspecta, {
   type ChangeDecision,
@@ -137,7 +143,9 @@ function AsyncChangeFixture() {
       return;
     }
     if (interruption === 'reenter') {
-      event.currentTarget.querySelector<HTMLButtonElement>('button[aria-label^="Delete a"]')?.click();
+      event.currentTarget
+        .querySelector<HTMLButtonElement>('button[aria-label^="Delete a"]')
+        ?.click();
     }
   };
 

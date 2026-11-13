@@ -7,19 +7,14 @@ export type SynchronousResultInspection =
  * thenable로 판정되면 fail-closed 처리(ASYNC_RESULT)와 별개로 원본 promise의
  * rejection을 즉시 소비해, 호출자가 버린 뒤 전역 unhandledrejection으로 새는 것을 막는다.
  */
-export function inspectSynchronousResult(
-  value: unknown,
-): SynchronousResultInspection {
-  if (
-    value === null ||
-    (typeof value !== "object" && typeof value !== "function")
-  ) {
+export function inspectSynchronousResult(value: unknown): SynchronousResultInspection {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
     return { ok: true, isPromiseLike: false };
   }
 
   try {
-    const then = Reflect.get(value, "then");
-    const isPromiseLike = typeof then === "function";
+    const then = Reflect.get(value, 'then');
+    const isPromiseLike = typeof then === 'function';
     if (isPromiseLike) {
       consumeThenableRejection(value, then);
     }

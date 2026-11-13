@@ -7,19 +7,19 @@ import type {
   VirtualLayoutPlan,
   VirtualLayoutSnapshot,
   VirtualLayoutSource,
-} from "./types.js";
+} from './types.js';
 
 const EMPTY_SOURCE: VirtualLayoutSource = Object.freeze({
   rowCount: 0,
   rowAt() {
-    throw new RangeError("layout row index");
+    throw new RangeError('layout row index');
   },
 });
 
 const EMPTY_SNAPSHOT: VirtualLayoutSnapshot = Object.freeze({
   rows: Object.freeze([]),
   totalHeight: 0,
-  extent: "exact",
+  extent: 'exact',
   anchor: null,
 });
 
@@ -104,8 +104,7 @@ export function createDeterministicVirtualLayout(options: {
   // 참고) — compaction 사이에는 바뀌지 않게 하기 위해서다.
   let lastMeasuredHeight: number = estimate;
   let current = EMPTY_SNAPSHOT;
-  let forcedCoverage: { readonly start: number; readonly end: number } | null =
-    null;
+  let forcedCoverage: { readonly start: number; readonly end: number } | null = null;
 
   const rowCount = (): number => normalizeRowCount(source.rowCount);
   // compactedPrefix.end 이전(이미 압축된) 구간을 대표하는 평균 밀도. index < end인
@@ -113,16 +112,12 @@ export function createDeterministicVirtualLayout(options: {
   // 보간용 값이다 — end 이상 구간은 정확한 compactedPrefix.delta 원장을 그대로 쓴다.
   const compactedEstimate = (): number => {
     if (compactedPrefix === null || compactedPrefix.end === 0) return estimate;
-    return (
-      (compactedPrefix.end * estimate + compactedPrefix.delta) /
-      compactedPrefix.end
-    );
+    return (compactedPrefix.end * estimate + compactedPrefix.delta) / compactedPrefix.end;
   };
   const baseHeightAt = (index: number): number => {
     if (compactedPrefix === null) return estimate;
     if (index < compactedPrefix.end) return compactedEstimate();
-    if (index < compactedPrefix.end + TAIL_ESTIMATE_LOOKAHEAD)
-      return compactedPrefix.density;
+    if (index < compactedPrefix.end + TAIL_ESTIMATE_LOOKAHEAD) return compactedPrefix.density;
     return estimate;
   };
   const heightAt = (index: number): number =>
@@ -155,8 +150,7 @@ export function createDeterministicVirtualLayout(options: {
     }
     return delta;
   };
-  const topAt = (index: number): number =>
-    index * estimate + deltaBefore(index);
+  const topAt = (index: number): number => index * estimate + deltaBefore(index);
   const totalHeight = (): number => {
     let total = rowCount() * estimate;
     if (compactedPrefix !== null) {
@@ -211,8 +205,7 @@ export function createDeterministicVirtualLayout(options: {
     return low;
   };
 
-  const overscanStart = (): number =>
-    Math.max(0, viewport.scrollTop - viewport.height);
+  const overscanStart = (): number => Math.max(0, viewport.scrollTop - viewport.height);
 
   const windowStartIndex = (): number => firstRowEndingAfter(overscanStart());
 
@@ -270,10 +263,7 @@ export function createDeterministicVirtualLayout(options: {
     );
     const overscanEnd = Math.min(
       totalHeight(),
-      Math.max(
-        viewport.scrollTop + viewport.height * 2,
-        forcedCoverage?.end ?? 0,
-      ),
+      Math.max(viewport.scrollTop + viewport.height * 2, forcedCoverage?.end ?? 0),
     );
     const start = firstRowEndingAfter(overscanStart);
     const end = firstRowStartingAtOrAfter(overscanEnd);
@@ -333,9 +323,7 @@ export function createDeterministicVirtualLayout(options: {
     evictMaterializedRows([...retained]);
   };
 
-  const validateMeasurements = (
-    rows: readonly Measurement[],
-  ): readonly Measurement[] => {
+  const validateMeasurements = (rows: readonly Measurement[]): readonly Measurement[] => {
     return rows.filter((row) => {
       if (
         !Number.isInteger(row.index) ||
@@ -382,7 +370,7 @@ export function createDeterministicVirtualLayout(options: {
       } else {
         const sourceRow = source.rowAt(index);
         if (sourceRow.index !== index) {
-          throw new Error("layout source returned a mismatched row index");
+          throw new Error('layout source returned a mismatched row index');
         }
         id = sourceRow.id;
         materializedRows.set(index, id);
@@ -411,8 +399,7 @@ export function createDeterministicVirtualLayout(options: {
     current = Object.freeze({
       rows: Object.freeze(rows),
       totalHeight: totalHeight(),
-      extent:
-        count === 0 || measurements.size === count ? "exact" : "estimated",
+      extent: count === 0 || measurements.size === count ? 'exact' : 'estimated',
       anchor,
     });
     forcedCoverage = null;
@@ -424,11 +411,8 @@ export function createDeterministicVirtualLayout(options: {
   // 결과로 `commitCurrent`/effect를 수행한다 — "무엇이 바뀌는가"를 계산하는 코드는
   // 여기 한 곳에만 있다.
   const applyMutation = (mutation: VirtualLayoutMutation): MutationOutcome => {
-    if (mutation.type === "replace-source") {
-      const pins = normalizePins(
-        mutation.pinnedIndices,
-        mutation.source.rowCount,
-      );
+    if (mutation.type === 'replace-source') {
+      const pins = normalizePins(mutation.pinnedIndices, mutation.source.rowCount);
       if (
         revision === mutation.revision &&
         source === mutation.source &&
@@ -450,15 +434,12 @@ export function createDeterministicVirtualLayout(options: {
       }
       return { changed: true, indices: settle() };
     }
-    if (mutation.type === "set-viewport") {
+    if (mutation.type === 'set-viewport') {
       const next = {
         scrollTop: normalizePixel(mutation.viewport.scrollTop),
         height: normalizePixel(mutation.viewport.height),
       };
-      if (
-        next.scrollTop === viewport.scrollTop &&
-        next.height === viewport.height
-      ) {
+      if (next.scrollTop === viewport.scrollTop && next.height === viewport.height) {
         return { changed: false };
       }
       if (
@@ -471,13 +452,9 @@ export function createDeterministicVirtualLayout(options: {
       evictOutsideViewport();
       return { changed: true, indices: settle() };
     }
-    if (mutation.type === "scroll-to-index") {
+    if (mutation.type === 'scroll-to-index') {
       const count = rowCount();
-      if (
-        !Number.isInteger(mutation.index) ||
-        mutation.index < 0 ||
-        mutation.index >= count
-      ) {
+      if (!Number.isInteger(mutation.index) || mutation.index < 0 || mutation.index >= count) {
         return { changed: false };
       }
       if (compactedPrefix !== null && mutation.index < compactedPrefix.end) {
@@ -549,8 +526,7 @@ export function createDeterministicVirtualLayout(options: {
     measurements = new Map(measurements);
     materializedRows = new Map(materializedRows);
     try {
-      const mutations =
-        operation.type === "batch" ? operation.operations : [operation];
+      const mutations = operation.type === 'batch' ? operation.operations : [operation];
       let indices: readonly number[] = Object.freeze([]);
       let scrollTop: number | undefined;
       for (const mutation of mutations) {
@@ -561,9 +537,7 @@ export function createDeterministicVirtualLayout(options: {
           scrollTop = outcome.scrollTop;
         }
       }
-      return Object.freeze(
-        scrollTop === undefined ? { indices } : { indices, scrollTop },
-      );
+      return Object.freeze(scrollTop === undefined ? { indices } : { indices, scrollTop });
     } finally {
       revision = savedRevision;
       source = savedSource;
@@ -581,7 +555,7 @@ export function createDeterministicVirtualLayout(options: {
     plan,
     replaceSource(nextRevision, nextSource, nextPinnedIndices) {
       const outcome = applyMutation({
-        type: "replace-source",
+        type: 'replace-source',
         revision: nextRevision,
         source: nextSource,
         pinnedIndices: nextPinnedIndices,
@@ -591,7 +565,7 @@ export function createDeterministicVirtualLayout(options: {
     },
     setViewport(nextViewport) {
       const outcome = applyMutation({
-        type: "set-viewport",
+        type: 'set-viewport',
         viewport: nextViewport,
       });
       if (!outcome.changed) return;
@@ -599,7 +573,7 @@ export function createDeterministicVirtualLayout(options: {
     },
     measure(measurementRevision, rows) {
       const outcome = applyMutation({
-        type: "measure",
+        type: 'measure',
         revision: measurementRevision,
         rows,
       });
@@ -607,13 +581,13 @@ export function createDeterministicVirtualLayout(options: {
       commitCurrent(outcome.indices);
       if (outcome.scrollCorrection !== undefined) {
         options.effects?.apply({
-          type: "adjust-scroll-top",
+          type: 'adjust-scroll-top',
           delta: outcome.scrollCorrection,
         });
       }
     },
     scrollToIndex(index) {
-      const outcome = applyMutation({ type: "scroll-to-index", index });
+      const outcome = applyMutation({ type: 'scroll-to-index', index });
       if (!outcome.changed) return;
       // MutationOutcome은 4개 mutation 타입이 공유하는 하나의 shape이라 scrollTop이
       // 타입상 optional이지만, applyMutation의 scroll-to-index 분기는 changed:true를
@@ -622,7 +596,7 @@ export function createDeterministicVirtualLayout(options: {
       // `value: undefined`가 조용히 전달될 수 있으니, 그 분기를 수정할 때 반드시
       // scrollTop도 함께 채우는지 확인할 것.
       options.effects?.apply({
-        type: "set-scroll-top",
+        type: 'set-scroll-top',
         value: outcome.scrollTop!,
       });
       commitCurrent(outcome.indices);
@@ -642,10 +616,7 @@ function normalizePixel(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-function normalizePins(
-  pins: readonly number[],
-  rowCount: number,
-): readonly number[] {
+function normalizePins(pins: readonly number[], rowCount: number): readonly number[] {
   const normalized = new Set<number>();
   for (const index of pins) {
     if (Number.isInteger(index) && index >= 0 && index < rowCount) {
@@ -655,20 +626,11 @@ function normalizePins(
   return Object.freeze([...normalized].sort((left, right) => left - right));
 }
 
-function sameNumbers(
-  left: readonly number[],
-  right: readonly number[],
-): boolean {
-  return (
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  );
+function sameNumbers(left: readonly number[], right: readonly number[]): boolean {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-function unionNumbers(
-  left: readonly number[],
-  right: readonly number[],
-): readonly number[] {
+function unionNumbers(left: readonly number[], right: readonly number[]): readonly number[] {
   return Object.freeze([...new Set([...left, ...right])].sort((a, b) => a - b));
 }
 

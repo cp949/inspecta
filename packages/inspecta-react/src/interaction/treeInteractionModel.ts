@@ -455,14 +455,22 @@ export function createTreeInteractionModel(): TreeInteractionModel {
         ref = candidate ? candidate.parentRef : null;
       }
       if (recovered) {
-        pendingActiveRestoration = { displaced: node, recoveredTo: recovered, epoch: restorationEpoch };
+        pendingActiveRestoration = {
+          displaced: node,
+          recoveredTo: recovered,
+          epoch: restorationEpoch,
+        };
         applyActive(recovered);
         return;
       }
       // 등록된 조상이 없으면 남아있는 root(visible order의 첫 항목)로, 그마저 없으면 active 없음으로.
       const order = getVisibleOrderNodes();
       const fallback = order.length > 0 ? order[0]! : null;
-      pendingActiveRestoration = { displaced: node, recoveredTo: fallback, epoch: restorationEpoch };
+      pendingActiveRestoration = {
+        displaced: node,
+        recoveredTo: fallback,
+        epoch: restorationEpoch,
+      };
       applyActive(fallback);
     },
 
@@ -666,7 +674,9 @@ export function createTreeInteractionModel(): TreeInteractionModel {
       const allNodes = [...documentItems.values(), ...arrayGroupItems.values()];
       const children = allNodes.filter(
         (candidate) =>
-          candidate.registered && candidate.parentRef !== null && sameItem(candidate.parentRef, item),
+          candidate.registered &&
+          candidate.parentRef !== null &&
+          sameItem(candidate.parentRef, item),
       );
       if (children.length === 0) return null;
       children.sort((a, b) => a.siblingIndex - b.siblingIndex);

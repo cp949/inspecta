@@ -1,5 +1,5 @@
-import styles from "../page.module.css";
-import { Icon, type IconName } from "./Icon";
+import styles from '../page.module.css';
+import { Icon, type IconName } from './Icon';
 
 export function NavButton<K extends string>({
   item,
@@ -18,7 +18,7 @@ export function NavButton<K extends string>({
       onClick={() => onSelect(item.key)}
       title={accessibleLabel}
       aria-label={accessibleLabel}
-      aria-current={active === item.key ? "page" : undefined}
+      aria-current={active === item.key ? 'page' : undefined}
     >
       <Icon name={item.icon} />
       <span className={styles.navItemLabel}>{item.label}</span>

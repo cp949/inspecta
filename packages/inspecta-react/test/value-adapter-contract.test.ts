@@ -82,9 +82,7 @@ describe('adapter contract test', () => {
       .build();
 
     let presentationCall = 0;
-    const nondeterministicPresentation = valueAdapter(
-      'nondeterministic-presentation-contract',
-    )
+    const nondeterministicPresentation = valueAdapter('nondeterministic-presentation-contract')
       .forClass(Money)
       .scalar(() => ({
         kind: 'money',
@@ -108,13 +106,11 @@ describe('adapter contract test', () => {
       .build();
 
     expect(() =>
-      testValueAdapter(other as ValueAdapter<unknown>, [
-        { value: 1, expectedKind: 'actual' },
-      ]),
+      testValueAdapter(other as ValueAdapter<unknown>, [{ value: 1, expectedKind: 'actual' }]),
     ).toThrow('must match');
-    expect(() =>
-      testValueAdapter(other, [{ value: 'value', expectedKind: 'expected' }]),
-    ).toThrow('expected presentation kind "expected"');
+    expect(() => testValueAdapter(other, [{ value: 'value', expectedKind: 'expected' }])).toThrow(
+      'expected presentation kind "expected"',
+    );
   });
 
   it('strict JSON이 아닌 projection과 수동 기대값 불일치를 거부한다', () => {
@@ -125,9 +121,7 @@ describe('adapter contract test', () => {
       .build();
 
     expect(() =>
-      testValueAdapter(invalidProjection, [
-        { value: new Money(10n), expectedKind: 'money' },
-      ]),
+      testValueAdapter(invalidProjection, [{ value: new Money(10n), expectedKind: 'money' }]),
     ).toThrow('copy phase returned invalid strict JSON');
     expect(() =>
       testValueAdapter(moneyAdapter, [
@@ -181,9 +175,7 @@ describe('adapter contract test', () => {
       .strictJson(projection)
       .build();
 
-    expect(() => testValueAdapter(throwingPresent, [scalarFixture])).toThrow(
-      'present phase threw',
-    );
+    expect(() => testValueAdapter(throwingPresent, [scalarFixture])).toThrow('present phase threw');
     expect(projection).not.toHaveBeenCalled();
 
     const throwingChildren = valueAdapter('throwing-children-contract')
@@ -233,9 +225,7 @@ describe('adapter contract test', () => {
     expect(() =>
       testValueAdapter(throwingChildren, [{ value: [1], expectedKind: 'numbers' }]),
     ).toThrow('children phase threw');
-    expect(() => testValueAdapter(throwingCopy, [scalarFixture])).toThrow(
-      'copy phase threw',
-    );
+    expect(() => testValueAdapter(throwingCopy, [scalarFixture])).toThrow('copy phase threw');
     expect(() =>
       testValueAdapter(throwingFormat, [
         { ...scalarFixture, editRoundTrip: ['20', new Money(20n)] },
@@ -246,9 +236,7 @@ describe('adapter contract test', () => {
         { ...scalarFixture, editRoundTrip: ['20', new Money(20n)] },
       ]),
     ).toThrow('edit-parse phase threw');
-    expect(() => testValueAdapter(throwingRenderer, [scalarFixture])).toThrow(
-      'render phase threw',
-    );
+    expect(() => testValueAdapter(throwingRenderer, [scalarFixture])).toThrow('render phase threw');
   });
 
   it('raw selection redaction 기대와 exposeRaw 계약이 다르면 거부한다', () => {
@@ -338,9 +326,7 @@ describe('adapter contract test', () => {
       testValueAdapter(secondRunDuplicate, [{ value: [1], expectedKind: 'numbers' }]),
     ).toThrow('duplicate child segment');
     expect(() =>
-      testValueAdapter(nondeterministicChildren, [
-        { value: [1], expectedKind: 'numbers' },
-      ]),
+      testValueAdapter(nondeterministicChildren, [{ value: [1], expectedKind: 'numbers' }]),
     ).toThrow('children must be deterministic');
   });
 
@@ -469,14 +455,10 @@ describe('adapter contract test', () => {
       'copy phase must be synchronous',
     );
     expect(() =>
-      testValueAdapter(asyncFormat, [
-        { ...scalarFixture, editRoundTrip: ['20', new Money(20n)] },
-      ]),
+      testValueAdapter(asyncFormat, [{ ...scalarFixture, editRoundTrip: ['20', new Money(20n)] }]),
     ).toThrow('edit-format phase must be synchronous');
     expect(() =>
-      testValueAdapter(asyncParse, [
-        { ...scalarFixture, editRoundTrip: ['20', new Money(20n)] },
-      ]),
+      testValueAdapter(asyncParse, [{ ...scalarFixture, editRoundTrip: ['20', new Money(20n)] }]),
     ).toThrow('edit-parse phase must be synchronous');
     expect(() => testValueAdapter(asyncRenderer, [scalarFixture])).toThrow(
       'render phase must be synchronous',

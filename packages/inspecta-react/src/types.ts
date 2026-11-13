@@ -79,7 +79,10 @@ export interface InspectaUiLabels {
   savingItem: string;
   savingChange: string;
   deleting: string;
-  transactionError: (kind: 'replace' | 'insert' | 'remove', status: 'rejected' | 'failed') => string;
+  transactionError: (
+    kind: 'replace' | 'insert' | 'remove',
+    status: 'rejected' | 'failed',
+  ) => string;
   dismissEditError: string;
   dismissAddError: string;
   dismissDeleteError: string;
@@ -92,13 +95,40 @@ export interface InspectaUiLabels {
 }
 
 export type BuiltInTypeLabelKey =
-  | 'null' | 'boolean' | 'string' | 'nan' | 'infinity' | 'number' | 'bigint'
-  | 'undefined' | 'symbol' | 'array' | 'map' | 'set' | 'arrayBuffer' | 'dataView'
-  | 'typedArray' | 'regexp' | 'date' | 'function' | 'error' | 'url' | 'object' | 'invalid';
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'nan'
+  | 'infinity'
+  | 'number'
+  | 'bigint'
+  | 'undefined'
+  | 'symbol'
+  | 'array'
+  | 'map'
+  | 'set'
+  | 'arrayBuffer'
+  | 'dataView'
+  | 'typedArray'
+  | 'regexp'
+  | 'date'
+  | 'function'
+  | 'error'
+  | 'url'
+  | 'object'
+  | 'invalid';
 
 export type InspectaMessageCode =
-  | 'readOnly' | 'invalidInput' | 'invalidBoolean' | 'invalidNumber' | 'invalidNull'
-  | 'invalidDate' | 'invalidRegExp' | 'invalidBigInt' | 'staleSnapshot' | 'unwritableAncestor';
+  | 'readOnly'
+  | 'invalidInput'
+  | 'invalidBoolean'
+  | 'invalidNumber'
+  | 'invalidNull'
+  | 'invalidDate'
+  | 'invalidRegExp'
+  | 'invalidBigInt'
+  | 'staleSnapshot'
+  | 'unwritableAncestor';
 
 export interface InspectaLabels {
   readonly ui?: Partial<InspectaUiLabels>;

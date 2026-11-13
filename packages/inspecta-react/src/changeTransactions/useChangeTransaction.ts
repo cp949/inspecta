@@ -1,26 +1,16 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type { ChangeEvent, ChangeHandler } from "../types.js";
-import { formatDocumentPathIdentity } from "../valueAdapters/documentPath.js";
-import type { ChangeProposal } from "../valueAdapters/internalTypes.js";
-import type { DocumentPath, ValueAdapter } from "../valueAdapters/types.js";
-import {
-  normalizeChangeDecision,
-  type NormalizedChangeDecision,
-} from "./decision.js";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, ChangeHandler } from '../types.js';
+import { formatDocumentPathIdentity } from '../valueAdapters/documentPath.js';
+import type { ChangeProposal } from '../valueAdapters/internalTypes.js';
+import type { DocumentPath, ValueAdapter } from '../valueAdapters/types.js';
+import { normalizeChangeDecision, type NormalizedChangeDecision } from './decision.js';
 
 export type ChangeTransactionState =
-  | { readonly status: "idle" }
+  | { readonly status: 'idle' }
   | {
-      readonly status: "pending";
+      readonly status: 'pending';
       readonly generation: number;
-      readonly kind: ChangeEvent<unknown>["kind"];
+      readonly kind: ChangeEvent<unknown>['kind'];
       readonly origin: ChangeTransactionOrigin;
       readonly path: DocumentPath;
       readonly pathKey: string;
@@ -28,9 +18,9 @@ export type ChangeTransactionState =
       readonly expectedNextRoot: unknown;
     }
   | {
-      readonly status: "accepted" | "rejected" | "failed";
+      readonly status: 'accepted' | 'rejected' | 'failed';
       readonly generation: number;
-      readonly kind: ChangeEvent<unknown>["kind"];
+      readonly kind: ChangeEvent<unknown>['kind'];
       readonly origin: ChangeTransactionOrigin;
       readonly path: DocumentPath;
       readonly pathKey: string;
@@ -39,12 +29,12 @@ export type ChangeTransactionState =
 
 export interface AcceptedChangeTransaction {
   readonly generation: number;
-  readonly kind: ChangeEvent<unknown>["kind"];
+  readonly kind: ChangeEvent<unknown>['kind'];
   readonly pathKey: string;
   readonly nextRoot: unknown;
 }
 
-export type ChangeTransactionOrigin = "form" | "immediate";
+export type ChangeTransactionOrigin = 'form' | 'immediate';
 
 export interface ChangeTransactionSubmitOptions {
   /** viewer 내부에서 pending/error UI를 소유하는 presentation 종류. */
@@ -60,17 +50,14 @@ export interface ChangeTransactionApi {
   readonly acceptedTransactionRef: Readonly<{
     current: AcceptedChangeTransaction | undefined;
   }>;
-  submit(
-    proposal: ChangeProposal<unknown>,
-    options?: ChangeTransactionSubmitOptions,
-  ): void;
+  submit(proposal: ChangeProposal<unknown>, options?: ChangeTransactionSubmitOptions): void;
   cancel(generation: number): void;
   dismiss(generation: number): void;
 }
 
 interface TransactionRecord {
   readonly generation: number;
-  readonly kind: ChangeEvent<unknown>["kind"];
+  readonly kind: ChangeEvent<unknown>['kind'];
   readonly origin: ChangeTransactionOrigin;
   readonly path: DocumentPath;
   readonly pathKey: string;
@@ -79,27 +66,23 @@ interface TransactionRecord {
   readonly adaptersIdentity: readonly ValueAdapter[];
   readonly onAccepted?: (accepted: AcceptedChangeTransaction) => void;
   controller?: AbortController;
-  phase: "pending" | "settled";
+  phase: 'pending' | 'settled';
 }
 
-const IDLE: ChangeTransactionState = Object.freeze({ status: "idle" });
-const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
+const IDLE: ChangeTransactionState = Object.freeze({ status: 'idle' });
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function abortOnce(transaction: TransactionRecord): void {
-  if (
-    transaction.controller !== undefined &&
-    !transaction.controller.signal.aborted
-  ) {
+  if (transaction.controller !== undefined && !transaction.controller.signal.aborted) {
     transaction.controller.abort();
   }
 }
 
 function transactionState(
   transaction: TransactionRecord,
-  status: Exclude<ChangeTransactionState["status"], "idle">,
+  status: Exclude<ChangeTransactionState['status'], 'idle'>,
   message?: string,
-): Exclude<ChangeTransactionState, { readonly status: "idle" }> {
+): Exclude<ChangeTransactionState, { readonly status: 'idle' }> {
   const base = {
     generation: transaction.generation,
     kind: transaction.kind,
@@ -107,7 +90,7 @@ function transactionState(
     path: transaction.path,
     pathKey: transaction.pathKey,
   };
-  if (status === "pending") {
+  if (status === 'pending') {
     return {
       status,
       ...base,
@@ -121,17 +104,12 @@ function transactionState(
   };
 }
 
-function readThen(
-  value: unknown,
-): ((...args: unknown[]) => unknown) | undefined {
-  if (
-    value === null ||
-    (typeof value !== "object" && typeof value !== "function")
-  ) {
+function readThen(value: unknown): ((...args: unknown[]) => unknown) | undefined {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
     return undefined;
   }
-  const then = Reflect.get(value, "then");
-  return typeof then === "function" ? then : undefined;
+  const then = Reflect.get(value, 'then');
+  return typeof then === 'function' ? then : undefined;
 }
 
 function assimilateThenable(
@@ -165,9 +143,7 @@ export function useChangeTransaction<Root>(options: {
   );
 
   const ownsPending = useCallback((transaction: TransactionRecord): boolean => {
-    return (
-      transactionRef.current === transaction && transaction.phase === "pending"
-    );
+    return transactionRef.current === transaction && transaction.phase === 'pending';
   }, []);
 
   const fail = useCallback(
@@ -176,9 +152,9 @@ export function useChangeTransaction<Root>(options: {
         return;
       }
       console.error(cause);
-      transaction.phase = "settled";
+      transaction.phase = 'settled';
       transaction.controller = undefined;
-      publishState(transactionState(transaction, "failed", validationMessage));
+      publishState(transactionState(transaction, 'failed', validationMessage));
     },
     [ownsPending, publishState, validationMessage],
   );
@@ -203,9 +179,9 @@ export function useChangeTransaction<Root>(options: {
       if (!ownsPending(transaction)) {
         return;
       }
-      transaction.phase = "settled";
+      transaction.phase = 'settled';
       transaction.controller = undefined;
-      if (decision.status === "accepted") {
+      if (decision.status === 'accepted') {
         const accepted: AcceptedChangeTransaction = {
           generation: transaction.generation,
           kind: transaction.kind,
@@ -214,7 +190,7 @@ export function useChangeTransaction<Root>(options: {
         };
         acceptedTransactionRef.current = accepted;
         transactionRef.current = undefined;
-        publishState(transactionState(transaction, "accepted"));
+        publishState(transactionState(transaction, 'accepted'));
         try {
           transaction.onAccepted?.(accepted);
         } catch (cause) {
@@ -224,43 +200,36 @@ export function useChangeTransaction<Root>(options: {
         return;
       }
       publishState(
-        transactionState(
-          transaction,
-          "rejected",
-          decision.message ?? validationMessage,
-        ),
+        transactionState(transaction, 'rejected', decision.message ?? validationMessage),
       );
     },
     [fail, ownsPending, publishState, validationMessage],
   );
 
   const submit = useCallback(
-    (
-      proposal: ChangeProposal<unknown>,
-      options?: ChangeTransactionSubmitOptions,
-    ): void => {
-      if (transactionRef.current?.phase === "pending") {
+    (proposal: ChangeProposal<unknown>, options?: ChangeTransactionSubmitOptions): void => {
+      if (transactionRef.current?.phase === 'pending') {
         return;
       }
       acceptedTransactionRef.current = undefined;
       if (!proposal.ok) {
-        if (proposal.code === "INVALID_INPUT") {
+        if (proposal.code === 'INVALID_INPUT') {
           return;
         }
         const transaction: TransactionRecord = {
           generation: generationRef.current + 1,
           kind: proposal.kind,
-          origin: options?.origin ?? "immediate",
+          origin: options?.origin ?? 'immediate',
           path: proposal.path,
           pathKey: formatDocumentPathIdentity(proposal.path),
           previousRoot: value,
           nextRoot: value,
           adaptersIdentity,
-          phase: "settled",
+          phase: 'settled',
         };
         generationRef.current = transaction.generation;
         transactionRef.current = transaction;
-        publishState(transactionState(transaction, "rejected", proposal.message));
+        publishState(transactionState(transaction, 'rejected', proposal.message));
         return;
       }
       if (!Object.is(value, proposal.previousRoot)) {
@@ -280,7 +249,7 @@ export function useChangeTransaction<Root>(options: {
       const transaction: TransactionRecord = {
         generation: generationRef.current + 1,
         kind: proposal.kind,
-        origin: options?.origin ?? "immediate",
+        origin: options?.origin ?? 'immediate',
         path: proposal.path,
         pathKey: formatDocumentPathIdentity(proposal.path),
         previousRoot: proposal.previousRoot,
@@ -288,11 +257,11 @@ export function useChangeTransaction<Root>(options: {
         adaptersIdentity,
         onAccepted: options?.onAccepted,
         controller,
-        phase: "pending",
+        phase: 'pending',
       };
       generationRef.current = transaction.generation;
       transactionRef.current = transaction;
-      publishState(transactionState(transaction, "pending"));
+      publishState(transactionState(transaction, 'pending'));
 
       const event: ChangeEvent<Root> = {
         kind: proposal.kind,
@@ -300,10 +269,8 @@ export function useChangeTransaction<Root>(options: {
         adapterId: proposal.adapterId,
         previousRoot: proposal.previousRoot as Root,
         nextRoot: proposal.nextRoot as Root,
-        ...("previousValue" in proposal
-          ? { previousValue: proposal.previousValue }
-          : {}),
-        ...("nextValue" in proposal ? { nextValue: proposal.nextValue } : {}),
+        ...('previousValue' in proposal ? { previousValue: proposal.previousValue } : {}),
+        ...('nextValue' in proposal ? { nextValue: proposal.nextValue } : {}),
       };
 
       let result: unknown;
@@ -333,28 +300,34 @@ export function useChangeTransaction<Root>(options: {
     [adaptersIdentity, fail, onChange, publishState, settle, value],
   );
 
-  const cancel = useCallback((generation: number): void => {
-    const transaction = transactionRef.current;
-    if (transaction === undefined || transaction.generation !== generation) {
-      return;
-    }
-    abortOnce(transaction);
-    transactionRef.current = undefined;
-    publishState(IDLE);
-  }, [publishState]);
+  const cancel = useCallback(
+    (generation: number): void => {
+      const transaction = transactionRef.current;
+      if (transaction === undefined || transaction.generation !== generation) {
+        return;
+      }
+      abortOnce(transaction);
+      transactionRef.current = undefined;
+      publishState(IDLE);
+    },
+    [publishState],
+  );
 
-  const dismiss = useCallback((generation: number): void => {
-    const transaction = transactionRef.current;
-    if (
-      transaction === undefined ||
-      transaction.generation !== generation ||
-      transaction.phase === "pending"
-    ) {
-      return;
-    }
-    transactionRef.current = undefined;
-    publishState(IDLE);
-  }, [publishState]);
+  const dismiss = useCallback(
+    (generation: number): void => {
+      const transaction = transactionRef.current;
+      if (
+        transaction === undefined ||
+        transaction.generation !== generation ||
+        transaction.phase === 'pending'
+      ) {
+        return;
+      }
+      transactionRef.current = undefined;
+      publishState(IDLE);
+    },
+    [publishState],
+  );
 
   useIsomorphicLayoutEffect(() => {
     const transaction = transactionRef.current;
@@ -362,8 +335,7 @@ export function useChangeTransaction<Root>(options: {
       return;
     }
     const expectedValue =
-      Object.is(value, transaction.previousRoot) ||
-      Object.is(value, transaction.nextRoot);
+      Object.is(value, transaction.previousRoot) || Object.is(value, transaction.nextRoot);
     if (
       onChange !== undefined &&
       adaptersIdentity === transaction.adaptersIdentity &&
@@ -377,7 +349,7 @@ export function useChangeTransaction<Root>(options: {
   }, [adaptersIdentity, onChange, publishState, value]);
 
   useEffect(() => {
-    if (state.status !== "accepted") {
+    if (state.status !== 'accepted') {
       return;
     }
     const generation = state.generation;
@@ -387,9 +359,7 @@ export function useChangeTransaction<Root>(options: {
         return;
       }
       setState((current) =>
-        current.status === "accepted" && current.generation === generation
-          ? IDLE
-          : current,
+        current.status === 'accepted' && current.generation === generation ? IDLE : current,
       );
     });
     return () => {
@@ -411,7 +381,7 @@ export function useChangeTransaction<Root>(options: {
   return useMemo(
     () => ({
       state,
-      mutationPending: state.status === "pending",
+      mutationPending: state.status === 'pending',
       acceptedTransactionRef,
       submit,
       cancel,

@@ -42,9 +42,7 @@ describe('가상 트리 SSR과 hydration', () => {
   });
 
   it('server frame와 first client frame이 일치한다', async () => {
-    const html = renderToString(
-      <Inspecta value={fixture} virtualization={{ height: 480 }} />,
-    );
+    const html = renderToString(<Inspecta value={fixture} virtualization={{ height: 480 }} />);
     container.innerHTML = html;
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     let root: ReturnType<typeof hydrateRoot> | undefined;
@@ -68,9 +66,7 @@ describe('가상 트리 SSR과 hydration', () => {
     const resizeObserver = vi.fn();
     vi.stubGlobal('ResizeObserver', resizeObserver);
 
-    renderToString(
-      <Inspecta value={fixture} virtualization={{ height: 480 }} />,
-    );
+    renderToString(<Inspecta value={fixture} virtualization={{ height: 480 }} />);
 
     expect(clientHeight).not.toHaveBeenCalled();
     expect(resizeObserver).not.toHaveBeenCalled();
@@ -127,11 +123,7 @@ describe('가상 트리 SSR과 hydration', () => {
 describe('가상 트리 ARIA', () => {
   it('flat tree row에 exact level, position, size, expansion을 제공한다', () => {
     const screen = render(
-      <Inspecta
-        value={fixture}
-        groupArraysAfterLength={2}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={fixture} groupArraysAfterLength={2} virtualization={{ height: 480 }} />,
     );
     const tree = screen.getByRole('tree');
     const rootRow = screen.getByRole('treeitem', { name: /^root/ });
@@ -142,17 +134,9 @@ describe('가상 트리 ARIA', () => {
     expect(tree).toBeInTheDocument();
     const cases = [
       ['root', rootRow, { level: '1', pos: '1', size: '1', expanded: 'true' }],
-      [
-        'document',
-        documentRow,
-        { level: '2', pos: '1', size: '2', expanded: 'true' },
-      ],
+      ['document', documentRow, { level: '2', pos: '1', size: '2', expanded: 'true' }],
       ['list', listRow, { level: '2', pos: '2', size: '2', expanded: 'true' }],
-      [
-        'array-group',
-        groupRow,
-        { level: '3', pos: '1', size: '3', expanded: 'false' },
-      ],
+      ['array-group', groupRow, { level: '3', pos: '1', size: '3', expanded: 'false' }],
     ] as const;
     for (const [name, row, expected] of cases) {
       expect(row, name).toHaveAttribute('aria-level', expected.level);
@@ -161,18 +145,14 @@ describe('가상 트리 ARIA', () => {
       expect(row, name).toHaveAttribute('aria-expanded', expected.expanded);
     }
     expect(leafRow).not.toHaveAttribute('aria-expanded');
-    expect(
-      screen.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
+    expect(screen.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
   });
 
   it('sequential seek busy 중 현재 focus와 roving owner를 유지한다', () => {
     vi.useFakeTimers();
     const value = new Map<number, number>();
     for (let index = 0; index < 1_000; index += 1) value.set(index, index);
-    const screen = render(
-      <Inspecta value={value} virtualization={{ height: 48 }} />,
-    );
+    const screen = render(<Inspecta value={value} virtualization={{ height: 48 }} />);
     const tree = screen.getByRole('tree');
     const first = screen.getByRole('treeitem', { name: /^0 Number 0/ });
     fireEvent.pointerDown(first);
@@ -183,8 +163,6 @@ describe('가상 트리 ARIA', () => {
 
     expect(tree).toHaveAttribute('aria-busy', 'true');
     expect(document.activeElement).toBe(activeBeforeBusy);
-    expect(
-      screen.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
+    expect(screen.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
   });
 });

@@ -1,73 +1,49 @@
-"use client";
+'use client';
 
-import {
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import Inspecta, {
-  useJsonSearch,
-  type InspectaHandle,
-} from "@cp949/inspecta-react";
-import "@cp949/inspecta-react/index.css";
-import {
-  ASYNC_DEMO_DELAY_MS,
-  createDemoChangeHandler,
-  type ChangeMode,
-} from "./changeHandler";
-import { Icon, type IconName } from "./components/Icon";
-import { NavButton, SectionHeader } from "./components/nav";
-import {
-  ColorControl,
-  Metric,
-  RangeControl,
-  Toggle,
-} from "./components/controls";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import Inspecta, { useJsonSearch, type InspectaHandle } from '@cp949/inspecta-react';
+import '@cp949/inspecta-react/index.css';
+import { ASYNC_DEMO_DELAY_MS, createDemoChangeHandler, type ChangeMode } from './changeHandler';
+import { Icon, type IconName } from './components/Icon';
+import { NavButton, SectionHeader } from './components/nav';
+import { ColorControl, Metric, RangeControl, Toggle } from './components/controls';
 import {
   createAdapterSample,
   createDemoSamples,
   createVirtualSample,
   demoAdapters,
-} from "./demoCatalog";
-import { AST_EXPLORER_DEFAULT_SOURCE, astAdapters } from "./astAdapter";
-import { parse as parseAst } from "acorn";
-import styles from "./page.module.css";
+} from './demoCatalog';
+import { AST_EXPLORER_DEFAULT_SOURCE, astAdapters } from './astAdapter';
+import { parse as parseAst } from 'acorn';
+import styles from './page.module.css';
 
 type DemoKey =
-  | "workspace"
-  | "adapters"
-  | "search"
-  | "style"
-  | "virtualization"
-  | "example-basic"
-  | "example-editing"
-  | "example-adapters"
-  | "example-virtualization"
-  | "advanced-ast";
+  | 'workspace'
+  | 'adapters'
+  | 'search'
+  | 'style'
+  | 'virtualization'
+  | 'example-basic'
+  | 'example-editing'
+  | 'example-adapters'
+  | 'example-virtualization'
+  | 'advanced-ast';
 type SampleKey = keyof ReturnType<typeof createDemoSamples>;
-const THEMES = [
-  "inspecta-default",
-  "monokai",
-  "ocean",
-  "solarized",
-  "twilight",
-] as const;
+const THEMES = ['inspecta-default', 'monokai', 'ocean', 'solarized', 'twilight'] as const;
 const WORKSPACE_ITEM: { key: DemoKey; label: string; icon: IconName } = {
-  key: "workspace",
-  label: "Workspace",
-  icon: "braces",
+  key: 'workspace',
+  label: 'Workspace',
+  icon: 'braces',
 };
 const SCENARIO_ITEMS: readonly {
   key: DemoKey;
   label: string;
   icon: IconName;
 }[] = [
-  { key: "adapters", label: "Adapters", icon: "spark" },
-  { key: "search", label: "Search", icon: "search" },
-  { key: "style", label: "Style Lab", icon: "palette" },
-  { key: "virtualization", label: "Virtual", icon: "layers" },
+  { key: 'adapters', label: 'Adapters', icon: 'spark' },
+  { key: 'search', label: 'Search', icon: 'search' },
+  { key: 'style', label: 'Style Lab', icon: 'palette' },
+  { key: 'virtualization', label: 'Virtual', icon: 'layers' },
 ];
 const EXAMPLE_ITEMS: readonly {
   key: DemoKey;
@@ -76,35 +52,35 @@ const EXAMPLE_ITEMS: readonly {
   ariaLabel: string;
 }[] = [
   {
-    key: "example-basic",
-    label: "Basic",
-    icon: "code",
-    ariaLabel: "Basic example",
+    key: 'example-basic',
+    label: 'Basic',
+    icon: 'code',
+    ariaLabel: 'Basic example',
   },
   {
-    key: "example-editing",
-    label: "Editing",
-    icon: "pencil",
-    ariaLabel: "Editing example",
+    key: 'example-editing',
+    label: 'Editing',
+    icon: 'pencil',
+    ariaLabel: 'Editing example',
   },
   {
-    key: "example-adapters",
-    label: "Adapters",
-    icon: "spark",
-    ariaLabel: "Adapters example",
+    key: 'example-adapters',
+    label: 'Adapters',
+    icon: 'spark',
+    ariaLabel: 'Adapters example',
   },
   {
-    key: "example-virtualization",
-    label: "Virtualization",
-    icon: "layers",
-    ariaLabel: "Virtualization example",
+    key: 'example-virtualization',
+    label: 'Virtualization',
+    icon: 'layers',
+    ariaLabel: 'Virtualization example',
   },
 ];
 const ADVANCED_ITEMS: readonly {
   key: DemoKey;
   label: string;
   icon: IconName;
-}[] = [{ key: "advanced-ast", label: "AST Explorer", icon: "code" }];
+}[] = [{ key: 'advanced-ast', label: 'AST Explorer', icon: 'code' }];
 const NAV_ITEMS: readonly { key: DemoKey; label: string; icon: IconName }[] = [
   WORKSPACE_ITEM,
   ...SCENARIO_ITEMS,
@@ -112,41 +88,36 @@ const NAV_ITEMS: readonly { key: DemoKey; label: string; icon: IconName }[] = [
   ...ADVANCED_ITEMS,
 ];
 const EXAMPLE_BASIC_VALUE = {
-  name: "ohlab",
+  name: 'ohlab',
   active: true,
-  roles: ["admin", "editor"],
+  roles: ['admin', 'editor'],
 };
-const EXAMPLE_EDITING_INITIAL_VALUE = { message: "world" };
+const EXAMPLE_EDITING_INITIAL_VALUE = { message: 'world' };
 
 export default function Home() {
   const samples = useMemo(() => createDemoSamples(), []);
-  const [active, setActive] = useState<DemoKey>("workspace");
-  const [sampleKey, setSampleKey] = useState<SampleKey>("nested");
+  const [active, setActive] = useState<DemoKey>('workspace');
+  const [sampleKey, setSampleKey] = useState<SampleKey>('nested');
   const [value, setValue] = useState<unknown>(samples.nested);
-  const [theme, setTheme] =
-    useState<(typeof THEMES)[number]>("inspecta-default");
-  const [changeMode, setChangeMode] = useState<ChangeMode>("sync");
+  const [theme, setTheme] = useState<(typeof THEMES)[number]>('inspecta-default');
+  const [changeMode, setChangeMode] = useState<ChangeMode>('sync');
   const [collapsed, setCollapsed] = useState(false);
   const [displayDataTypes, setDisplayDataTypes] = useState(true);
   const [displayObjectSize, setDisplayObjectSize] = useState(true);
   const [quotesOnKeys, setQuotesOnKeys] = useState(true);
-  const [copyNotice, setCopyNotice] = useState(
-    "Select a node to copy its value.",
-  );
-  const [selectionNotice, setSelectionNotice] = useState("No selection yet");
-  const [query, setQuery] = useState("");
-  const [accent, setAccent] = useState("#7c5cff");
-  const [canvas, setCanvas] = useState("#ffffff");
+  const [copyNotice, setCopyNotice] = useState('Select a node to copy its value.');
+  const [selectionNotice, setSelectionNotice] = useState('No selection yet');
+  const [query, setQuery] = useState('');
+  const [accent, setAccent] = useState('#7c5cff');
+  const [canvas, setCanvas] = useState('#ffffff');
   const [radius, setRadius] = useState(16);
   const [padding, setPadding] = useState(20);
-  const [exampleEditingValue, setExampleEditingValue] = useState(
-    EXAMPLE_EDITING_INITIAL_VALUE,
-  );
+  const [exampleEditingValue, setExampleEditingValue] = useState(EXAMPLE_EDITING_INITIAL_VALUE);
   const [astSource, setAstSource] = useState(AST_EXPLORER_DEFAULT_SOURCE);
   const [astValue, setAstValue] = useState<unknown>(() =>
     parseAst(AST_EXPLORER_DEFAULT_SOURCE, {
-      ecmaVersion: "latest",
-      sourceType: "module",
+      ecmaVersion: 'latest',
+      sourceType: 'module',
     }),
   );
   const [astError, setAstError] = useState<string | null>(null);
@@ -154,7 +125,7 @@ export default function Home() {
   const virtualValue = useMemo(() => createVirtualSample(), []);
   const exampleAdapterValue = useMemo(() => createAdapterSample(), []);
   const search = useJsonSearch(value, undefined, searchRef, query, {
-    fields: ["key", "value"],
+    fields: ['key', 'value'],
   });
   const handleChange = createDemoChangeHandler({ mode: changeMode, setValue });
   const customStyle = {
@@ -171,8 +142,8 @@ export default function Home() {
     setAstSource(source);
     try {
       const nextAst = parseAst(source, {
-        ecmaVersion: "latest",
-        sourceType: "module",
+        ecmaVersion: 'latest',
+        sourceType: 'module',
       });
       setAstValue(nextAst);
       setAstError(null);
@@ -185,10 +156,7 @@ export default function Home() {
     content: ReactNode,
     options?: { style?: CSSProperties; className?: string },
   ) => (
-    <div
-      className={`${styles.viewer} ${options?.className ?? ""}`}
-      style={options?.style}
-    >
+    <div className={`${styles.viewer} ${options?.className ?? ''}`} style={options?.style}>
       {content}
     </div>
   );
@@ -207,41 +175,22 @@ export default function Home() {
         <p className={styles.sidebarCaption}>Interactive document workspace</p>
         <nav className={styles.sidebarNav} aria-label="Demo sections">
           <span className={styles.navLabel}>WORKSPACE</span>
-          <NavButton
-            item={WORKSPACE_ITEM}
-            active={active}
-            onSelect={setActive}
-          />
+          <NavButton item={WORKSPACE_ITEM} active={active} onSelect={setActive} />
           <span className={styles.navLabel}>SCENARIOS</span>
           {SCENARIO_ITEMS.map((item) => (
-            <NavButton
-              key={item.key}
-              item={item}
-              active={active}
-              onSelect={setActive}
-            />
+            <NavButton key={item.key} item={item} active={active} onSelect={setActive} />
           ))}
           <span className={styles.navLabel}>EXAMPLES</span>
           {EXAMPLE_ITEMS.map((item) => (
-            <NavButton
-              key={item.key}
-              item={item}
-              active={active}
-              onSelect={setActive}
-            />
+            <NavButton key={item.key} item={item} active={active} onSelect={setActive} />
           ))}
           <span className={styles.navLabel}>ADVANCED</span>
           {ADVANCED_ITEMS.map((item) => (
-            <NavButton
-              key={item.key}
-              item={item}
-              active={active}
-              onSelect={setActive}
-            />
+            <NavButton key={item.key} item={item} active={active} onSelect={setActive} />
           ))}
         </nav>
         <div className={styles.sidebarFooter}>
-          <span className={styles.liveDot} />{" "}
+          <span className={styles.liveDot} />{' '}
           <span className={styles.liveLabel}>Live playground</span>
           <span className={styles.version}>v0.1</span>
         </div>
@@ -251,10 +200,8 @@ export default function Home() {
         <header className={styles.topbar}>
           <div>
             <p className={styles.breadcrumb}>
-              PLAYGROUND <span>/</span>{" "}
-              {NAV_ITEMS.find(
-                (item) => item.key === active,
-              )?.label.toUpperCase()}
+              PLAYGROUND <span>/</span>{' '}
+              {NAV_ITEMS.find((item) => item.key === active)?.label.toUpperCase()}
             </p>
             <h1>Explore the data.</h1>
           </div>
@@ -269,7 +216,7 @@ export default function Home() {
           </a>
         </header>
 
-        {active === "workspace" && (
+        {active === 'workspace' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="01 / WORKSPACE"
@@ -281,9 +228,7 @@ export default function Home() {
                 Sample
                 <select
                   value={sampleKey}
-                  onChange={(event) =>
-                    handleSampleChange(event.target.value as SampleKey)
-                  }
+                  onChange={(event) => handleSampleChange(event.target.value as SampleKey)}
                 >
                   {(Object.keys(samples) as SampleKey[]).map((key) => (
                     <option key={key} value={key}>
@@ -296,9 +241,7 @@ export default function Home() {
                 Theme
                 <select
                   value={theme}
-                  onChange={(event) =>
-                    setTheme(event.target.value as (typeof THEMES)[number])
-                  }
+                  onChange={(event) => setTheme(event.target.value as (typeof THEMES)[number])}
                 >
                   {THEMES.map((item) => (
                     <option key={item} value={item}>
@@ -311,35 +254,17 @@ export default function Home() {
                 Transaction
                 <select
                   value={changeMode}
-                  onChange={(event) =>
-                    setChangeMode(event.target.value as ChangeMode)
-                  }
+                  onChange={(event) => setChangeMode(event.target.value as ChangeMode)}
                 >
                   <option value="sync">Sync accept</option>
                   <option value="async-accept">Async accept</option>
                   <option value="async-reject">Async reject</option>
                 </select>
               </label>
-              <Toggle
-                label="Collapse"
-                checked={collapsed}
-                onChange={setCollapsed}
-              />
-              <Toggle
-                label="Types"
-                checked={displayDataTypes}
-                onChange={setDisplayDataTypes}
-              />
-              <Toggle
-                label="Sizes"
-                checked={displayObjectSize}
-                onChange={setDisplayObjectSize}
-              />
-              <Toggle
-                label="Quotes"
-                checked={quotesOnKeys}
-                onChange={setQuotesOnKeys}
-              />
+              <Toggle label="Collapse" checked={collapsed} onChange={setCollapsed} />
+              <Toggle label="Types" checked={displayDataTypes} onChange={setDisplayDataTypes} />
+              <Toggle label="Sizes" checked={displayObjectSize} onChange={setDisplayObjectSize} />
+              <Toggle label="Quotes" checked={quotesOnKeys} onChange={setQuotesOnKeys} />
               <span className={styles.inlineNote}>
                 {ASYNC_DEMO_DELAY_MS}ms local delay · AbortSignal
               </span>
@@ -355,7 +280,7 @@ export default function Home() {
                 onChange={handleChange}
                 validationMessage="Demo transaction rejected this change."
                 copy={{
-                  defaultFormat: "readable",
+                  defaultFormat: 'readable',
                   allowAlternateFormat: true,
                   onCopy: (result) =>
                     setCopyNotice(
@@ -385,7 +310,7 @@ export default function Home() {
           </section>
         )}
 
-        {active === "adapters" && (
+        {active === 'adapters' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="02 / VALUE ADAPTERS"
@@ -398,7 +323,7 @@ export default function Home() {
                 adapters={demoAdapters}
                 onSelect={(event) =>
                   setSelectionNotice(
-                    `${event.adapterId} · raw ${event.raw.available ? "available" : "hidden"}`,
+                    `${event.adapterId} · raw ${event.raw.available ? 'available' : 'hidden'}`,
                   )
                 }
               />,
@@ -414,7 +339,7 @@ export default function Home() {
           </section>
         )}
 
-        {active === "search" && (
+        {active === 'search' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="03 / HEADLESS SEARCH"
@@ -432,7 +357,7 @@ export default function Home() {
               <span className={styles.resultCount}>
                 {search.matches.length
                   ? `${search.currentIndex + 1} / ${search.matches.length}`
-                  : "0 / 0"}
+                  : '0 / 0'}
               </span>
               <button
                 type="button"
@@ -457,7 +382,7 @@ export default function Home() {
           </section>
         )}
 
-        {active === "style" && (
+        {active === 'style' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="04 / STYLE LAB"
@@ -466,16 +391,8 @@ export default function Home() {
             />
             <div className={styles.styleGrid}>
               <div className={styles.styleControls}>
-                <ColorControl
-                  label="Accent"
-                  value={accent}
-                  onChange={setAccent}
-                />
-                <ColorControl
-                  label="Surface"
-                  value={canvas}
-                  onChange={setCanvas}
-                />
+                <ColorControl label="Accent" value={accent} onChange={setAccent} />
+                <ColorControl label="Surface" value={canvas} onChange={setCanvas} />
                 <RangeControl
                   label="Radius"
                   value={radius}
@@ -497,22 +414,22 @@ export default function Home() {
                     type="button"
                     title="Violet"
                     aria-label="Set violet accent"
-                    onClick={() => setAccent("#7c5cff")}
-                    style={{ background: "#7c5cff" }}
+                    onClick={() => setAccent('#7c5cff')}
+                    style={{ background: '#7c5cff' }}
                   />
                   <button
                     type="button"
                     title="Mint"
                     aria-label="Set mint accent"
-                    onClick={() => setAccent("#0ea889")}
-                    style={{ background: "#0ea889" }}
+                    onClick={() => setAccent('#0ea889')}
+                    style={{ background: '#0ea889' }}
                   />
                   <button
                     type="button"
                     title="Coral"
                     aria-label="Set coral accent"
-                    onClick={() => setAccent("#e56b5d")}
-                    style={{ background: "#e56b5d" }}
+                    onClick={() => setAccent('#e56b5d')}
+                    style={{ background: '#e56b5d' }}
                   />
                 </div>
               </div>
@@ -522,11 +439,7 @@ export default function Home() {
                   <code>style</code>
                 </div>
                 {renderViewer(
-                  <Inspecta
-                    value={samples.nested}
-                    theme="inspecta-default"
-                    style={customStyle}
-                  />,
+                  <Inspecta value={samples.nested} theme="inspecta-default" style={customStyle} />,
                   { className: styles.previewViewer },
                 )}
               </div>
@@ -538,19 +451,14 @@ export default function Home() {
           </section>
         )}
 
-        {active === "virtualization" && (
+        {active === 'virtualization' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="05 / VIRTUALIZATION"
               title="100,000 rows. Still responsive."
               description="A bounded viewport keeps the DOM small while keyboard navigation and offscreen focus remain intact."
             />
-            {renderViewer(
-              <Inspecta
-                value={virtualValue}
-                virtualization={{ height: 420 }}
-              />,
-            )}
+            {renderViewer(<Inspecta value={virtualValue} virtualization={{ height: 420 }} />)}
             <div className={styles.metricRow}>
               <Metric value="100k" label="rows" />
               <Metric value="420px" label="viewport" />
@@ -559,7 +467,7 @@ export default function Home() {
           </section>
         )}
 
-        {active === "example-basic" && (
+        {active === 'example-basic' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="06 / EXAMPLE: BASIC"
@@ -571,7 +479,7 @@ export default function Home() {
           </section>
         )}
 
-        {active === "example-editing" && (
+        {active === 'example-editing' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="07 / EXAMPLE: EDITING"
@@ -593,35 +501,35 @@ export default function Home() {
           </section>
         )}
 
-        {active === "example-adapters" && (
+        {active === 'example-adapters' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="08 / EXAMPLE: ADAPTERS"
               title="Custom type as a native value"
               description="Use valueAdapter to give a domain type display, edit, and redaction rules."
             />
-            {renderViewer(
-              <Inspecta value={exampleAdapterValue} adapters={demoAdapters} />,
-            )}
-            <pre className={styles.code}>{`<Inspecta value={value} adapters={demoAdapters} />`}</pre>
+            {renderViewer(<Inspecta value={exampleAdapterValue} adapters={demoAdapters} />)}
+            <pre
+              className={styles.code}
+            >{`<Inspecta value={value} adapters={demoAdapters} />`}</pre>
           </section>
         )}
 
-        {active === "example-virtualization" && (
+        {active === 'example-virtualization' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="09 / EXAMPLE: VIRTUALIZATION"
               title="100,000 rows, bounded DOM"
               description="The virtualization option renders only the visible area, keeping the DOM size constant."
             />
-            {renderViewer(
-              <Inspecta value={virtualValue} virtualization={{ height: 320 }} />,
-            )}
-            <pre className={styles.code}>{`<Inspecta value={value} virtualization={{ height: 320 }} />`}</pre>
+            {renderViewer(<Inspecta value={virtualValue} virtualization={{ height: 320 }} />)}
+            <pre
+              className={styles.code}
+            >{`<Inspecta value={value} virtualization={{ height: 320 }} />`}</pre>
           </section>
         )}
 
-        {active === "advanced-ast" && (
+        {active === 'advanced-ast' && (
           <section className={styles.panel}>
             <SectionHeader
               eyebrow="10 / ADVANCED: AST EXPLORER"

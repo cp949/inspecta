@@ -1,28 +1,28 @@
-import { createRef, StrictMode, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import Inspecta from "../src/index.js";
-import type { InspectaHandle, InspectaProps } from "../src/index.js";
-import JsonViewer from "../src/components/JsonViewer.js";
-import { JsonViewProviders } from "../src/context/JsonViewProviders.js";
-import { createDeterministicVirtualLayout } from "../src/visibleTree/layout.js";
-import { createVisibleTreeProjection } from "../src/visibleTree/projection.js";
+import { createRef, StrictMode, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import Inspecta from '../src/index.js';
+import type { InspectaHandle, InspectaProps } from '../src/index.js';
+import JsonViewer from '../src/components/JsonViewer.js';
+import { JsonViewProviders } from '../src/context/JsonViewProviders.js';
+import { createDeterministicVirtualLayout } from '../src/visibleTree/layout.js';
+import { createVisibleTreeProjection } from '../src/visibleTree/projection.js';
 import type {
   ChildAccess,
   ChildAccessRequest,
   ChildAccessResult,
-} from "../src/visibleTree/types.js";
-import { createValueSnapshot } from "../src/valueAdapters/snapshot.js";
-import { valueAdapter } from "../src/valueAdapters/builder.js";
+} from '../src/visibleTree/types.js';
+import { createValueSnapshot } from '../src/valueAdapters/snapshot.js';
+import { valueAdapter } from '../src/valueAdapters/builder.js';
 import {
   documentPathSegmentIdentityKey,
   formatDocumentPathIdentity,
-} from "../src/valueAdapters/documentPath.js";
+} from '../src/valueAdapters/documentPath.js';
 import type {
   ResolvedNode,
   SpeculativeExploration,
   ValueSnapshot,
-} from "../src/valueAdapters/internalTypes.js";
+} from '../src/valueAdapters/internalTypes.js';
 import {
   completeSequentialSeek,
   createIndexedChildFixture,
@@ -33,10 +33,10 @@ import {
   focusPathEvent,
   logicalIndexOf,
   pathAt,
-} from "./support/virtualization.js";
+} from './support/virtualization.js';
 
 function childRequestIdentity(request: ChildAccessRequest): string {
-  return request.type === "range"
+  return request.type === 'range'
     ? `range:${request.start}:${request.count}`
     : `locate:${documentPathSegmentIdentityKey(request.segment)}`;
 }
@@ -48,16 +48,13 @@ function observeChildAccess<Root>(
 ) {
   return new Proxy(base, {
     get(target, property) {
-      if (property !== "childAccess") {
+      if (property !== 'childAccess') {
         const current = Reflect.get(target, property, target);
-        return typeof current === "function" ? current.bind(target) : current;
+        return typeof current === 'function' ? current.bind(target) : current;
       }
-      return (
-        node: ResolvedNode,
-        options: { sortKeys: boolean },
-      ): ChildAccess => {
+      return (node: ResolvedNode, options: { sortKeys: boolean }): ChildAccess => {
         const access = target.childAccess?.(node, options);
-        if (access === undefined) throw new Error("childAccess가 필요하다.");
+        if (access === undefined) throw new Error('childAccess가 필요하다.');
         return {
           ...access,
           request: (request, budget) => {
@@ -78,9 +75,9 @@ function observeExplorationLifecycle<Root>(
 ): ValueSnapshot<Root> {
   return new Proxy(base, {
     get(target, property) {
-      if (property !== "speculativelyExplore") {
+      if (property !== 'speculativelyExplore') {
         const current = Reflect.get(target, property, target);
-        return typeof current === "function" ? current.bind(target) : current;
+        return typeof current === 'function' ? current.bind(target) : current;
       }
       return <T,>(explore: () => T): SpeculativeExploration<T> => {
         const exploration = target.speculativelyExplore(explore);
@@ -103,7 +100,7 @@ function observeExplorationLifecycle<Root>(
 function renderJsonViewerWithActions<Root>(options: {
   value: Root;
   snapshot: ValueSnapshot<Root>;
-  onSelect: NonNullable<InspectaProps<Root>["onSelect"]>;
+  onSelect: NonNullable<InspectaProps<Root>['onSelect']>;
   children: ReactNode;
 }) {
   return render(
@@ -125,9 +122,9 @@ function renderJsonViewerWithActions<Root>(options: {
 }
 
 const TEST_APPEARANCE = {
-  theme: "inspecta-default" as const,
+  theme: 'inspecta-default' as const,
   collapsed: false as const,
-  iconStyle: "triangle" as const,
+  iconStyle: 'triangle' as const,
   indentWidth: 4,
   groupArraysAfterLength: 100,
 };
@@ -154,7 +151,7 @@ function renderStrictVirtualViewer() {
   vi.useFakeTimers();
   CountingResizeObserver.observeCalls = 0;
   CountingResizeObserver.unobserveCalls = 0;
-  vi.stubGlobal("ResizeObserver", CountingResizeObserver);
+  vi.stubGlobal('ResizeObserver', CountingResizeObserver);
   const value = { items: new Uint32Array(1_000) };
   const base = createValueSnapshot(value);
   const childRequests: string[] = [];
@@ -162,7 +159,7 @@ function renderStrictVirtualViewer() {
   let focusDeliveries = 0;
   let selections = 0;
   const snapshot = observeExplorationLifecycle(
-    observeChildAccess(base, "snapshot-1", childRequests),
+    observeChildAccess(base, 'snapshot-1', childRequests),
     lifecycle,
   );
   const ref = createRef<InspectaHandle>();
@@ -184,7 +181,7 @@ function renderStrictVirtualViewer() {
       </StrictMode>
     ),
   });
-  screen.container.addEventListener("focusin", () => {
+  screen.container.addEventListener('focusin', () => {
     focusDeliveries += 1;
   });
   return {
@@ -198,13 +195,12 @@ function renderStrictVirtualViewer() {
       CountingResizeObserver.observeCalls = 0;
       CountingResizeObserver.unobserveCalls = 0;
     },
-    mountedTreeitemCount: () =>
-      screen.container.querySelectorAll('[role="treeitem"]').length,
+    mountedTreeitemCount: () => screen.container.querySelectorAll('[role="treeitem"]').length,
     navigateAndActivate: async () => {
       await act(async () =>
         ref.current?.expandAndFocusPath([
-          { kind: "property", key: "items", label: "items" },
-          { kind: "index", index: 500, label: "500" },
+          { kind: 'property', key: 'items', label: 'items' },
+          { kind: 'index', index: 500, label: '500' },
         ]),
       );
       await act(() => vi.runAllTimersAsync());
@@ -212,8 +208,8 @@ function renderStrictVirtualViewer() {
     navigateToTerminalPath: async () => {
       await act(async () =>
         ref.current?.expandAndFocusPath([
-          { kind: "property", key: "items", label: "items" },
-          { kind: "index", index: 2_000, label: "2000" },
+          { kind: 'property', key: 'items', label: 'items' },
+          { kind: 'index', index: 2_000, label: '2000' },
         ]),
       );
       await act(() => vi.runAllTimersAsync());
@@ -231,13 +227,13 @@ function renderStrictVirtualViewer() {
   };
 }
 
-describe("virtual tree logical interaction", () => {
+describe('virtual tree logical interaction', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it("StrictMode replay 뒤 navigation request는 snapshot·parent·request별 한 번이며 terminal 탐색을 rollback한다", async () => {
+  it('StrictMode replay 뒤 navigation request는 snapshot·parent·request별 한 번이며 terminal 탐색을 rollback한다', async () => {
     const view = renderStrictVirtualViewer();
     await view.settleReplay();
     view.reset();
@@ -246,9 +242,7 @@ describe("virtual tree logical interaction", () => {
     expect(successful.childRequests).toContain(
       'snapshot-1|["property","items"]|locate:["index",500]',
     );
-    expect(new Set(successful.childRequests).size).toBe(
-      successful.childRequests.length,
-    );
+    expect(new Set(successful.childRequests).size).toBe(successful.childRequests.length);
     expect(successful.lifecycle.commits).toBe(1);
     expect(successful.lifecycle.rollbacks).toBe(0);
     expect(successful.focusDeliveries).toBe(1);
@@ -256,9 +250,9 @@ describe("virtual tree logical interaction", () => {
     // mounted registration(ResizeObserver observe/unobserve)이 실제 mount된
     // treeitem 수와 정확히 balance돼야 한다 — StrictMode replay가 등록을
     // 중복시키면 이 net 값이 실제 DOM row 수와 어긋난다(PIT-004).
-    expect(
-      successful.registrations.observe - successful.registrations.unobserve,
-    ).toBe(view.mountedTreeitemCount());
+    expect(successful.registrations.observe - successful.registrations.unobserve).toBe(
+      view.mountedTreeitemCount(),
+    );
 
     view.reset();
     await view.navigateToTerminalPath();
@@ -269,7 +263,7 @@ describe("virtual tree logical interaction", () => {
     expect(terminal.selections).toBe(0);
   });
 
-  it("StrictMode replay 뒤 custom collection adapter의 match/present/children은 실제 navigation에서 parent별로 중복 호출되지 않는다", async () => {
+  it('StrictMode replay 뒤 custom collection adapter의 match/present/children은 실제 navigation에서 parent별로 중복 호출되지 않는다', async () => {
     vi.useFakeTimers();
     const itemCount = 40;
     const matchCalls: string[] = [];
@@ -277,30 +271,30 @@ describe("virtual tree logical interaction", () => {
     const childrenCalls: string[] = [];
     const identity = (value: unknown): string => {
       const record = value as { readonly a?: number };
-      return typeof record?.a === "number" ? `a:${record.a}` : "unknown";
+      return typeof record?.a === 'number' ? `a:${record.a}` : 'unknown';
     };
-    const taggedAdapter = valueAdapter("strict-tagged")
-      .when((value): value is { readonly tag: "leaf"; readonly a: number } => {
+    const taggedAdapter = valueAdapter('strict-tagged')
+      .when((value): value is { readonly tag: 'leaf'; readonly a: number } => {
         const matched =
           value !== null &&
-          typeof value === "object" &&
-          (value as { tag?: unknown }).tag === "leaf";
+          typeof value === 'object' &&
+          (value as { tag?: unknown }).tag === 'leaf';
         if (matched) matchCalls.push(identity(value));
         return matched;
       })
       .collection(
         (value) => {
           presentCalls.push(identity(value));
-          return { kind: "tagged", typeLabel: "Tagged", summary: "tagged" };
+          return { kind: 'tagged', typeLabel: 'Tagged', summary: 'tagged' };
         },
         (value, child) => {
           childrenCalls.push(identity(value));
-          return [child.property("a", value.a)];
+          return [child.property('a', value.a)];
         },
       )
       .build();
     const items = Array.from({ length: itemCount }, (_, index) => ({
-      tag: "leaf" as const,
+      tag: 'leaf' as const,
       a: index * 1000 + 7,
     }));
     const value = { items };
@@ -336,9 +330,9 @@ describe("virtual tree logical interaction", () => {
 
     await act(async () =>
       ref.current?.expandAndFocusPath([
-        { kind: "property", key: "items", label: "items" },
-        { kind: "index", index: targetIndex, label: String(targetIndex) },
-        { kind: "property", key: "a", label: "a" },
+        { kind: 'property', key: 'items', label: 'items' },
+        { kind: 'index', index: targetIndex, label: String(targetIndex) },
+        { kind: 'property', key: 'a', label: 'a' },
       ]),
     );
     await act(() => vi.runAllTimersAsync());
@@ -361,21 +355,21 @@ describe("virtual tree logical interaction", () => {
     // 형제 항목들이 동시에 같은 자식 property 라벨("a")을 노출한다 — 모호한 정규식
     // (`/^a\b/`)은 `getByRole`이 여러 요소를 찾게 만들고 `waitFor`를 timeout까지
     // 재시도시킨다. 값까지 포함한 고유 accessible name으로 정확히 하나만 고른다.
-    const rows = view.getAllByRole("treeitem", {
+    const rows = view.getAllByRole('treeitem', {
       name: `a Number ${targetIndex * 1000 + 7}`,
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveFocus();
   });
 
-  it("collapsed된 throw adapter 자식까지 실제 navigation한 diagnostic은 Inspecta 재렌더 없이 정확히 1회 전달된다", async () => {
+  it('collapsed된 throw adapter 자식까지 실제 navigation한 diagnostic은 Inspecta 재렌더 없이 정확히 1회 전달된다', async () => {
     vi.useFakeTimers();
     const onAdapterDiagnostic = vi.fn();
     const broken = new Proxy(
       {},
       {
         ownKeys: () => {
-          throw new Error("strict diagnostic");
+          throw new Error('strict diagnostic');
         },
       },
     );
@@ -404,145 +398,110 @@ describe("virtual tree logical interaction", () => {
     // "우연히 다른 이유로 재렌더돼서 통과"가 아니라는 것 자체를 증명한다).
     await act(async () =>
       ref.current?.expandAndFocusPath([
-        { kind: "property", key: "broken", label: "broken" },
-        { kind: "property", key: "x", label: "x" },
+        { kind: 'property', key: 'broken', label: 'broken' },
+        { kind: 'property', key: 'x', label: 'x' },
       ]),
     );
     await act(() => vi.runAllTimersAsync());
 
     expect(onAdapterDiagnostic).toHaveBeenCalledTimes(1);
     expect(onAdapterDiagnostic).toHaveBeenCalledWith(
-      expect.objectContaining({ phase: "present", code: "UNREADABLE_VALUE" }),
+      expect.objectContaining({ phase: 'present', code: 'UNREADABLE_VALUE' }),
     );
   });
 
-  it("100000 indexed rows에서 viewport와 overscan만 mount한다", () => {
+  it('100000 indexed rows에서 viewport와 overscan만 mount한다', () => {
     const { container } = render(
-      <Inspecta
-        value={new Uint32Array(100_000)}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={new Uint32Array(100_000)} virtualization={{ height: 480 }} />,
     );
 
-    expect(
-      container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(64);
-    expect(container.querySelector("[data-inspecta-virtual-viewport]")).toHaveStyle({
-      height: "480px",
+    expect(container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(64);
+    expect(container.querySelector('[data-inspecta-virtual-viewport]')).toHaveStyle({
+      height: '480px',
     });
-    expect(container.querySelector("[data-inspecta-virtual-spacer]")).toHaveStyle({
-      position: "relative",
+    expect(container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+      position: 'relative',
     });
     expect(container.querySelector('[role="treeitem"]')).toHaveStyle({
-      position: "absolute",
+      position: 'absolute',
     });
   });
 
-  it("같은 value의 부모 rerender는 virtual expansion 상태를 유지한다", () => {
+  it('같은 value의 부모 rerender는 virtual expansion 상태를 유지한다', () => {
     const value = { branch: { leaf: 1 } };
-    const view = render(
-      <Inspecta value={value} virtualization={{ height: 480 }} />,
-    );
-    const branch = view.getByRole("treeitem", { name: /branch Object/ });
-    fireEvent.click(view.getByRole("button", { name: /branch.*collapse/ }));
-    expect(branch).toHaveAttribute("aria-expanded", "false");
+    const view = render(<Inspecta value={value} virtualization={{ height: 480 }} />);
+    const branch = view.getByRole('treeitem', { name: /branch Object/ });
+    fireEvent.click(view.getByRole('button', { name: /branch.*collapse/ }));
+    expect(branch).toHaveAttribute('aria-expanded', 'false');
 
-    view.rerender(
-      <Inspecta value={value} virtualization={{ height: 480 }} />,
-    );
+    view.rerender(<Inspecta value={value} virtualization={{ height: 480 }} />);
 
-    expect(
-      view.getByRole("treeitem", { name: /branch Object/ }),
-    ).toHaveAttribute("aria-expanded", "false");
+    expect(view.getByRole('treeitem', { name: /branch Object/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 
-  it("같은 snapshot의 array regroup은 사라진 active group을 array owner로 복구한다", () => {
+  it('같은 snapshot의 array regroup은 사라진 active group을 array owner로 복구한다', () => {
     const value = { list: [0, 1, 2, 3] };
     const view = render(
-      <Inspecta
-        value={value}
-        groupArraysAfterLength={2}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={value} groupArraysAfterLength={2} virtualization={{ height: 480 }} />,
     );
-    const oldGroup = view.getByRole("treeitem", { name: /Index 0-1/ });
+    const oldGroup = view.getByRole('treeitem', { name: /Index 0-1/ });
     fireEvent.pointerDown(oldGroup);
-    expect(oldGroup).toHaveAttribute("tabindex", "0");
+    expect(oldGroup).toHaveAttribute('tabindex', '0');
 
     view.rerender(
-      <Inspecta
-        value={value}
-        groupArraysAfterLength={3}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={value} groupArraysAfterLength={3} virtualization={{ height: 480 }} />,
     );
 
-    const owner = view.getByRole("treeitem", { name: /^list Array/ });
-    expect(owner).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
-    fireEvent.keyDown(owner, { key: "ArrowDown" });
-    expect(view.getByRole("treeitem", { name: /Index 0-2/ })).toHaveAttribute(
-      "tabindex",
-      "0",
-    );
+    const owner = view.getByRole('treeitem', { name: /^list Array/ });
+    expect(owner).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    fireEvent.keyDown(owner, { key: 'ArrowDown' });
+    expect(view.getByRole('treeitem', { name: /Index 0-2/ })).toHaveAttribute('tabindex', '0');
   });
 
-  it("large regroup은 외부 focus를 훔치지 않고 recovered owner를 include한다", () => {
+  it('large regroup은 외부 focus를 훔치지 않고 recovered owner를 include한다', () => {
     vi.useFakeTimers();
     const value = Array.from({ length: 1_000 }, (_, index) => index);
     const view = render(
       <>
         <button type="button">외부 focus</button>
-        <Inspecta
-          value={value}
-          groupArraysAfterLength={2}
-          virtualization={{ height: 48 }}
-        />
+        <Inspecta value={value} groupArraysAfterLength={2} virtualization={{ height: 48 }} />
       </>,
     );
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 6_024;
     fireEvent.scroll(viewport);
-    const oldGroup = view.getByRole("treeitem", { name: /Index 500-501/ });
+    const oldGroup = view.getByRole('treeitem', { name: /Index 500-501/ });
     fireEvent.pointerDown(oldGroup);
     oldGroup.focus();
     expect(oldGroup).toHaveFocus();
-    const external = view.getByRole("button", { name: "외부 focus" });
+    const external = view.getByRole('button', { name: '외부 focus' });
     external.focus();
 
     view.rerender(
       <>
         <button type="button">외부 focus</button>
-        <Inspecta
-          value={value}
-          groupArraysAfterLength={3}
-          virtualization={{ height: 48 }}
-        />
+        <Inspecta value={value} groupArraysAfterLength={3} virtualization={{ height: 48 }} />
       </>,
     );
 
-    expect(view.getByRole("tree")).toHaveAttribute("aria-busy", "true");
+    expect(view.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     act(() => completeSequentialSeek());
 
-    const owner = view.getByRole("treeitem", { name: /^root/ });
-    expect(owner).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
-    expect(
-      view.container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(65);
+    const owner = view.getByRole('treeitem', { name: /^root/ });
+    expect(owner).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(65);
     expect(viewport.scrollTop).toBe(0);
     expect(external).toHaveFocus();
   });
 
-  it("large regroup은 viewer-owned focus를 recovered owner에 row-only로 전달한다", () => {
+  it('large regroup은 viewer-owned focus를 recovered owner에 row-only로 전달한다', () => {
     vi.useFakeTimers();
     const value = Array.from({ length: 1_000 }, (_, index) => index);
     const onSelect = vi.fn();
@@ -554,13 +513,11 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 6_024;
     fireEvent.scroll(viewport);
-    const oldGroup = view.getByRole("treeitem", { name: /Index 500-501/ });
+    const oldGroup = view.getByRole('treeitem', { name: /Index 500-501/ });
     fireEvent.pointerDown(oldGroup);
     oldGroup.focus();
     expect(oldGroup).toHaveFocus();
@@ -574,31 +531,27 @@ describe("virtual tree logical interaction", () => {
       />,
     );
 
-    expect(view.getByRole("tree")).toHaveAttribute("aria-busy", "true");
+    expect(view.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     act(() => completeSequentialSeek());
 
-    const owner = view.getByRole("treeitem", { name: /^root/ });
+    const owner = view.getByRole('treeitem', { name: /^root/ });
     expect(owner).toHaveFocus();
-    expect(owner).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
-    expect(
-      view.container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(65);
+    expect(owner).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(65);
     expect(viewport.scrollTop).toBe(0);
     expect(onSelect).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.activeElement as HTMLElement, {
-      key: "ArrowDown",
+      key: 'ArrowDown',
     });
 
-    expect(view.getByRole("treeitem", { name: /Index 0-2/ })).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /Index 0-2/ })).toHaveFocus();
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("changed onSelect rerender도 stale End 요청 대신 current regroup recovery를 focus한다", () => {
+  it('changed onSelect rerender도 stale End 요청 대신 current regroup recovery를 focus한다', () => {
     vi.useFakeTimers();
     const value = Array.from({ length: 1_000 }, (_, index) => index);
     const beforeSelect = vi.fn();
@@ -611,19 +564,17 @@ describe("virtual tree logical interaction", () => {
         onSelect={() => beforeSelect()}
       />,
     );
-    const root = view.getByRole("treeitem", { name: /^root/ });
+    const root = view.getByRole('treeitem', { name: /^root/ });
     root.focus();
 
-    fireEvent.keyDown(root, { key: "End" });
-    expect(view.getByRole("tree")).toHaveAttribute("aria-busy", "true");
+    fireEvent.keyDown(root, { key: 'End' });
+    expect(view.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     act(() => completeSequentialSeek());
 
-    const oldGroup = view.getByRole("treeitem", { name: /Index 998-999/ });
+    const oldGroup = view.getByRole('treeitem', { name: /Index 998-999/ });
     expect(oldGroup).toHaveFocus();
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
 
     view.rerender(
       <Inspecta
@@ -633,38 +584,34 @@ describe("virtual tree logical interaction", () => {
         onSelect={() => afterSelect()}
       />,
     );
-    expect(view.getByRole("tree")).toHaveAttribute("aria-busy", "true");
+    expect(view.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
     expect(vi.getTimerCount()).toBeGreaterThan(0);
 
     act(() => completeSequentialSeek());
 
-    const recoveredRoot = view.getByRole("treeitem", { name: /^root/ });
+    const recoveredRoot = view.getByRole('treeitem', { name: /^root/ });
     expect(recoveredRoot).toHaveFocus();
-    expect(recoveredRoot).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
-    expect(
-      view.container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(65);
+    expect(recoveredRoot).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(65);
     expect(beforeSelect).not.toHaveBeenCalled();
     expect(afterSelect).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.activeElement as HTMLElement, {
-      key: "ArrowDown",
+      key: 'ArrowDown',
     });
 
-    expect(view.getByRole("treeitem", { name: /Index 0-2/ })).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /Index 0-2/ })).toHaveFocus();
     expect(beforeSelect).not.toHaveBeenCalled();
     expect(afterSelect).not.toHaveBeenCalled();
   });
 
-  it("large sort는 이동한 active row를 include하고 viewer-owned focus를 복구한다", () => {
+  it('large sort는 이동한 active row를 include하고 viewer-owned focus를 복구한다', () => {
     vi.useFakeTimers();
     const value = Object.fromEntries(
       Array.from({ length: 1_000 }, (_, offset) => {
         const index = 999 - offset;
-        return [`item-${String(index).padStart(3, "0")}`, index];
+        return [`item-${String(index).padStart(3, '0')}`, index];
       }),
     );
     const onSelect = vi.fn();
@@ -676,14 +623,12 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 4_800;
     fireEvent.scroll(viewport);
     act(() => completeSequentialSeek());
-    const oldRow = view.getByRole("treeitem", { name: /^item-800 Number 800/ });
+    const oldRow = view.getByRole('treeitem', { name: /^item-800 Number 800/ });
     fireEvent.pointerDown(oldRow);
     oldRow.focus();
     expect(oldRow).toHaveFocus();
@@ -697,73 +642,59 @@ describe("virtual tree logical interaction", () => {
       />,
     );
 
-    expect(view.getByRole("tree")).toHaveAttribute("aria-busy", "true");
+    expect(view.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     act(() => completeSequentialSeek());
 
-    const recovered = view.getByRole("treeitem", {
+    const recovered = view.getByRole('treeitem', {
       name: /^item-800 Number 800/,
     });
     expect(recovered).toHaveFocus();
-    expect(recovered).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
-    expect(
-      view.container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(65);
+    expect(recovered).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(65);
     expect(viewport.scrollTop).toBeGreaterThan(4_800);
     expect(onSelect).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.activeElement as HTMLElement, {
-      key: "ArrowDown",
+      key: 'ArrowDown',
     });
 
-    expect(
-      view.getByRole("treeitem", { name: /^item-801 Number 801/ }),
-    ).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /^item-801 Number 801/ })).toHaveFocus();
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("같은 snapshot의 shouldCollapse 변경은 active descendant를 가장 가까운 visible parent로 복구한다", () => {
+  it('같은 snapshot의 shouldCollapse 변경은 active descendant를 가장 가까운 visible parent로 복구한다', () => {
     const value = { nested: { leaf: 1 }, tail: 2 };
     const view = render(
-      <Inspecta
-        value={value}
-        shouldCollapse={() => false}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={value} shouldCollapse={() => false} virtualization={{ height: 480 }} />,
     );
-    const leaf = view.getByRole("treeitem", { name: /^leaf Number 1/ });
+    const leaf = view.getByRole('treeitem', { name: /^leaf Number 1/ });
     fireEvent.pointerDown(leaf);
     leaf.focus();
     expect(leaf).toHaveFocus();
-    expect(leaf).toHaveAttribute("tabindex", "0");
+    expect(leaf).toHaveAttribute('tabindex', '0');
 
     view.rerender(
       <Inspecta
         value={value}
-        shouldCollapse={({ name }) => name === "nested"}
+        shouldCollapse={({ name }) => name === 'nested'}
         virtualization={{ height: 480 }}
       />,
     );
 
-    const nested = view.getByRole("treeitem", { name: /^nested Object/ });
-    expect(nested).toHaveAttribute("aria-expanded", "false");
+    const nested = view.getByRole('treeitem', { name: /^nested Object/ });
+    expect(nested).toHaveAttribute('aria-expanded', 'false');
     expect(nested).toHaveFocus();
-    expect(nested).toHaveAttribute("tabindex", "0");
-    expect(
-      view.container.querySelectorAll('[role="treeitem"][tabindex="0"]'),
-    ).toHaveLength(1);
+    expect(nested).toHaveAttribute('tabindex', '0');
+    expect(view.container.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
     fireEvent.keyDown(document.activeElement as HTMLElement, {
-      key: "ArrowDown",
+      key: 'ArrowDown',
     });
-    expect(
-      view.getByRole("treeitem", { name: /^tail Number 2/ }),
-    ).toHaveAttribute("tabindex", "0");
+    expect(view.getByRole('treeitem', { name: /^tail Number 2/ })).toHaveAttribute('tabindex', '0');
   });
 
-  it("same-snapshot active 재검증은 한 turn의 256-step budget을 넘기지 않는다", () => {
+  it('same-snapshot active 재검증은 한 turn의 256-step budget을 넘기지 않는다', () => {
     vi.useFakeTimers();
     const value = new Map<number, number>();
     for (let index = 0; index < 2_000; index += 1) value.set(index, index);
@@ -772,13 +703,12 @@ describe("virtual tree logical interaction", () => {
     let synchronousSteps = 0;
     const recordResult = (result: ChildAccessResult): ChildAccessResult => {
       if (recordSynchronousWork) synchronousSteps += result.children.length;
-      if (result.status === "complete") return result;
+      if (result.status === 'complete') return result;
       return {
-        status: "pending",
+        status: 'pending',
         children: result.children,
         continuation: {
-          continue: (budget) =>
-            recordResult(result.continuation.continue(budget)),
+          continue: (budget) => recordResult(result.continuation.continue(budget)),
           cancel: () => result.continuation.cancel(),
         },
       };
@@ -810,28 +740,28 @@ describe("virtual tree logical interaction", () => {
       createDeterministicVirtualLayout({ estimate: 24 }),
     );
     projection.subscribe(() => undefined);
-    projection.send({ type: "viewport", scrollTop: 0, height: 48 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 48 });
     projection.send(
       focusPathEvent(
         [
           {
-            kind: "entry",
-            adapterId: "inspecta.map",
-            id: "entry-1537",
-            label: "1536",
+            kind: 'entry',
+            adapterId: 'inspecta.map',
+            id: 'entry-1537',
+            label: '1536',
           },
         ],
         false,
       ),
     );
     completeSequentialSeek();
-    projection.send({ type: "viewport", scrollTop: 0, height: 48 });
+    projection.send({ type: 'viewport', scrollTop: 0, height: 48 });
     completeSequentialSeek();
     recordSynchronousWork = true;
     synchronousSteps = 0;
 
     projection.send({
-      type: "replace-inputs",
+      type: 'replace-inputs',
       inputs: createProjectionInputs(value, {
         height: 48,
         shouldCollapse: () => false,
@@ -839,45 +769,39 @@ describe("virtual tree logical interaction", () => {
       }),
     });
 
-    expect(projection.read().busy).toBe("indexing");
+    expect(projection.read().busy).toBe('indexing');
     expect(synchronousSteps).toBeGreaterThan(0);
     expect(synchronousSteps).toBeLessThanOrEqual(256);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     recordSynchronousWork = false;
     completeSequentialSeek();
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "down" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'down' },
     });
     completeSequentialSeek();
-    expect(projection.read().rows.find((row) => row.active)?.label).toBe(
-      "1537",
-    );
+    expect(projection.read().rows.find((row) => row.active)?.label).toBe('1537');
   });
 
-  it("pointer active를 projection에 반영한 뒤 ArrowUp은 logical predecessor로 이동한다", () => {
-    const view = render(
-      <Inspecta value={{ a: 1, b: 2 }} virtualization={{ height: 480 }} />,
-    );
-    const a = view.getByRole("treeitem", { name: /a Number 1/ });
-    const b = view.getByRole("treeitem", { name: /b Number 2/ });
+  it('pointer active를 projection에 반영한 뒤 ArrowUp은 logical predecessor로 이동한다', () => {
+    const view = render(<Inspecta value={{ a: 1, b: 2 }} virtualization={{ height: 480 }} />);
+    const a = view.getByRole('treeitem', { name: /a Number 1/ });
+    const b = view.getByRole('treeitem', { name: /b Number 2/ });
 
     fireEvent.pointerDown(b);
-    expect(b).toHaveAttribute("tabindex", "0");
-    fireEvent.keyDown(b, { key: "ArrowUp" });
+    expect(b).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(b, { key: 'ArrowUp' });
 
-    expect(a).toHaveAttribute("tabindex", "0");
-    expect(b).toHaveAttribute("tabindex", "-1");
+    expect(a).toHaveAttribute('tabindex', '0');
+    expect(b).toHaveAttribute('tabindex', '-1');
   });
 
-  it.each(["ArrowRight", "ArrowLeft"])(
-    "parentless leaf root의 %s는 default를 소비하지 않는다",
+  it.each(['ArrowRight', 'ArrowLeft'])(
+    'parentless leaf root의 %s는 default를 소비하지 않는다',
     (key) => {
-      const view = render(
-        <Inspecta value={1} virtualization={{ height: 480 }} />,
-      );
-      const root = view.getByRole("treeitem", { name: /root Number 1/ });
-      const event = new KeyboardEvent("keydown", {
+      const view = render(<Inspecta value={1} virtualization={{ height: 480 }} />);
+      const root = view.getByRole('treeitem', { name: /root Number 1/ });
+      const event = new KeyboardEvent('keydown', {
         key,
         bubbles: true,
         cancelable: true,
@@ -886,92 +810,72 @@ describe("virtual tree logical interaction", () => {
       root.dispatchEvent(event);
 
       expect(event.defaultPrevented).toBe(false);
-      expect(root).toHaveAttribute("tabindex", "0");
+      expect(root).toHaveAttribute('tabindex', '0');
     },
   );
 
-  it("연속 실제 keydown은 누적 prefix로 다음 logical row를 찾는다", () => {
+  it('연속 실제 keydown은 누적 prefix로 다음 logical row를 찾는다', () => {
     const view = render(
-      <Inspecta
-        value={{ alpha: 1, apple: 2, pear: 3 }}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ alpha: 1, apple: 2, pear: 3 }} virtualization={{ height: 480 }} />,
     );
-    const root = view.getByRole("treeitem", { name: /^root/ });
+    const root = view.getByRole('treeitem', { name: /^root/ });
     root.focus();
 
-    fireEvent.keyDown(root, { key: "a" });
-    const alpha = view.getByRole("treeitem", { name: /^alpha Number 1/ });
+    fireEvent.keyDown(root, { key: 'a' });
+    const alpha = view.getByRole('treeitem', { name: /^alpha Number 1/ });
     expect(alpha).toHaveFocus();
 
-    fireEvent.keyDown(alpha, { key: "p" });
+    fireEvent.keyDown(alpha, { key: 'p' });
 
-    expect(
-      view.getByRole("treeitem", { name: /^apple Number 2/ }),
-    ).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /^apple Number 2/ })).toHaveFocus();
   });
 
-  it("실제 keydown type-ahead는 500ms 뒤 buffer를 리셋한다", () => {
+  it('실제 keydown type-ahead는 500ms 뒤 buffer를 리셋한다', () => {
     vi.useFakeTimers();
     const view = render(
-      <Inspecta
-        value={{ alpha: 1, apple: 2, pear: 3 }}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ alpha: 1, apple: 2, pear: 3 }} virtualization={{ height: 480 }} />,
     );
-    const root = view.getByRole("treeitem", { name: /^root/ });
+    const root = view.getByRole('treeitem', { name: /^root/ });
     root.focus();
-    fireEvent.keyDown(root, { key: "a" });
-    const alpha = view.getByRole("treeitem", { name: /^alpha Number 1/ });
+    fireEvent.keyDown(root, { key: 'a' });
+    const alpha = view.getByRole('treeitem', { name: /^alpha Number 1/ });
     expect(alpha).toHaveFocus();
 
     act(() => vi.advanceTimersByTime(501));
-    fireEvent.keyDown(alpha, { key: "p" });
+    fireEvent.keyDown(alpha, { key: 'p' });
 
-    expect(
-      view.getByRole("treeitem", { name: /^pear Number 3/ }),
-    ).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /^pear Number 3/ })).toHaveFocus();
   });
 
-  it("같은 문자 실제 keydown 반복은 단일 문자 후보를 순환한다", () => {
+  it('같은 문자 실제 keydown 반복은 단일 문자 후보를 순환한다', () => {
     const view = render(
-      <Inspecta
-        value={{ apple: 1, avocado: 2, apricot: 3 }}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ apple: 1, avocado: 2, apricot: 3 }} virtualization={{ height: 480 }} />,
     );
-    const root = view.getByRole("treeitem", { name: /^root/ });
+    const root = view.getByRole('treeitem', { name: /^root/ });
     root.focus();
 
-    for (const expected of ["apple", "avocado", "apricot", "apple"]) {
-      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "a" });
-      expect(
-        view.getByRole("treeitem", { name: new RegExp(`^${expected} Number`) }),
-      ).toHaveFocus();
+    for (const expected of ['apple', 'avocado', 'apricot', 'apple']) {
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'a' });
+      expect(view.getByRole('treeitem', { name: new RegExp(`^${expected} Number`) })).toHaveFocus();
     }
   });
 
-  it("누적 실제 keydown은 mounted 범위 밖 logical row도 찾는다", () => {
+  it('누적 실제 keydown은 mounted 범위 밖 logical row도 찾는다', () => {
     const view = render(
-      <Inspecta
-        value={new Uint32Array(1_000)}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={new Uint32Array(1_000)} virtualization={{ height: 480 }} />,
     );
-    const root = view.getByRole("treeitem", { name: /^root/ });
+    const root = view.getByRole('treeitem', { name: /^root/ });
     root.focus();
 
-    for (const key of ["1", "2", "0"]) {
+    for (const key of ['1', '2', '0']) {
       fireEvent.keyDown(document.activeElement as HTMLElement, { key });
     }
 
-    expect(view.getByRole("treeitem", { name: /^120 Number 0/ })).toHaveFocus();
-    expect(
-      view.container.querySelectorAll('[role="treeitem"]').length,
-    ).toBeLessThanOrEqual(64);
+    expect(view.getByRole('treeitem', { name: /^120 Number 0/ })).toHaveFocus();
+    expect(view.container.querySelectorAll('[role="treeitem"]').length).toBeLessThanOrEqual(64);
   });
 
-  it("collection Enter 실제 keydown은 펼치기만 한다", () => {
+  it('collection Enter 실제 keydown은 펼치기만 한다', () => {
     const onSelect = vi.fn();
     const view = render(
       <Inspecta
@@ -981,16 +885,16 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    const nested = view.getByRole("treeitem", { name: /^nested Object/ });
+    const nested = view.getByRole('treeitem', { name: /^nested Object/ });
     nested.focus();
 
-    expect(fireEvent.keyDown(nested, { key: "Enter" })).toBe(false);
+    expect(fireEvent.keyDown(nested, { key: 'Enter' })).toBe(false);
 
-    expect(nested).toHaveAttribute("aria-expanded", "true");
+    expect(nested).toHaveAttribute('aria-expanded', 'true');
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("array-group Enter는 펼치고 action 없는 Space와 F2는 default를 소비하지 않는다", () => {
+  it('array-group Enter는 펼치고 action 없는 Space와 F2는 default를 소비하지 않는다', () => {
     const view = render(
       <Inspecta
         value={{ list: [0, 1, 2] }}
@@ -998,34 +902,30 @@ describe("virtual tree logical interaction", () => {
         virtualization={{ height: 480 }}
       />,
     );
-    const group = view.getByRole("treeitem", { name: /Index 0-1/ });
+    const group = view.getByRole('treeitem', { name: /Index 0-1/ });
     group.focus();
 
-    expect(fireEvent.keyDown(group, { key: " " })).toBe(true);
-    expect(fireEvent.keyDown(group, { key: "F2" })).toBe(true);
-    expect(fireEvent.keyDown(group, { key: "Enter" })).toBe(false);
-    expect(group).toHaveAttribute("aria-expanded", "true");
+    expect(fireEvent.keyDown(group, { key: ' ' })).toBe(true);
+    expect(fireEvent.keyDown(group, { key: 'F2' })).toBe(true);
+    expect(fireEvent.keyDown(group, { key: 'Enter' })).toBe(false);
+    expect(group).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it("scalar Enter와 Space 실제 keydown은 선택 가능한 node만 activation한다", () => {
+  it('scalar Enter와 Space 실제 keydown은 선택 가능한 node만 activation한다', () => {
     const onSelect = vi.fn();
     const view = render(
-      <Inspecta
-        value={{ scalar: 1 }}
-        virtualization={{ height: 480 }}
-        onSelect={onSelect}
-      />,
+      <Inspecta value={{ scalar: 1 }} virtualization={{ height: 480 }} onSelect={onSelect} />,
     );
-    const scalar = view.getByRole("treeitem", { name: /^scalar Number 1/ });
+    const scalar = view.getByRole('treeitem', { name: /^scalar Number 1/ });
     scalar.focus();
 
-    expect(fireEvent.keyDown(scalar, { key: "Enter" })).toBe(false);
-    expect(fireEvent.keyDown(scalar, { key: " " })).toBe(false);
+    expect(fireEvent.keyDown(scalar, { key: 'Enter' })).toBe(false);
+    expect(fireEvent.keyDown(scalar, { key: ' ' })).toBe(false);
 
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
-  it("reference Enter 실제 keydown은 activation 없이 canonical row로 이동한다", async () => {
+  it('reference Enter 실제 keydown은 activation 없이 canonical row로 이동한다', async () => {
     const onSelect = vi.fn();
     const shared = { leaf: 1 };
     const view = render(
@@ -1035,39 +935,33 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    const reference = view.getByRole("treeitem", {
+    const reference = view.getByRole('treeitem', {
       name: /^reference Shared Reference/,
     });
     reference.focus();
 
-    expect(fireEvent.keyDown(reference, { key: "Enter" })).toBe(false);
+    expect(fireEvent.keyDown(reference, { key: 'Enter' })).toBe(false);
 
     await waitFor(() => {
-      expect(
-        view.getByRole("treeitem", { name: /^canonical Object/ }),
-      ).toHaveFocus();
+      expect(view.getByRole('treeitem', { name: /^canonical Object/ })).toHaveFocus();
     });
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("선택과 toolbar가 없는 scalar의 Enter, Space, F2는 default를 소비하지 않는다", () => {
+  it('선택과 toolbar가 없는 scalar의 Enter, Space, F2는 default를 소비하지 않는다', () => {
     const view = render(
-      <Inspecta
-        value={{ scalar: 1 }}
-        copy={false}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ scalar: 1 }} copy={false} virtualization={{ height: 480 }} />,
     );
-    const scalar = view.getByRole("treeitem", { name: /^scalar Number 1/ });
+    const scalar = view.getByRole('treeitem', { name: /^scalar Number 1/ });
     scalar.focus();
 
-    for (const key of ["Enter", " ", "F2"]) {
+    for (const key of ['Enter', ' ', 'F2']) {
       expect(fireEvent.keyDown(scalar, { key })).toBe(true);
       expect(scalar).toHaveFocus();
     }
   });
 
-  it("virtual F2 toolbar는 Left/Right/Home/End/Escape roving을 유지한다", () => {
+  it('virtual F2 toolbar는 Left/Right/Home/End/Escape roving을 유지한다', () => {
     const view = render(
       <Inspecta
         value={{ scalar: 1 }}
@@ -1076,76 +970,70 @@ describe("virtual tree logical interaction", () => {
         onSelect={vi.fn()}
       />,
     );
-    const scalar = view.getByRole("treeitem", { name: /^scalar Number 1/ });
-    const copy = view.getByRole("button", { name: /^Copy scalar/ });
-    const edit = view.getByRole("button", { name: /^Edit scalar value/ });
-    const select = view.getByRole("button", { name: /^Select scalar value/ });
+    const scalar = view.getByRole('treeitem', { name: /^scalar Number 1/ });
+    const copy = view.getByRole('button', { name: /^Copy scalar/ });
+    const edit = view.getByRole('button', { name: /^Edit scalar value/ });
+    const select = view.getByRole('button', { name: /^Select scalar value/ });
     scalar.focus();
 
-    expect(fireEvent.keyDown(scalar, { key: "F2" })).toBe(false);
+    expect(fireEvent.keyDown(scalar, { key: 'F2' })).toBe(false);
     expect(copy).toHaveFocus();
-    expect(fireEvent.keyDown(copy, { key: "ArrowRight" })).toBe(false);
+    expect(fireEvent.keyDown(copy, { key: 'ArrowRight' })).toBe(false);
     expect(edit).toHaveFocus();
-    fireEvent.keyDown(edit, { key: "End" });
+    fireEvent.keyDown(edit, { key: 'End' });
     expect(select).toHaveFocus();
-    fireEvent.keyDown(select, { key: "Home" });
+    fireEvent.keyDown(select, { key: 'Home' });
     expect(copy).toHaveFocus();
-    fireEvent.keyDown(copy, { key: "ArrowLeft" });
+    fireEvent.keyDown(copy, { key: 'ArrowLeft' });
     expect(select).toHaveFocus();
-    expect(fireEvent.keyDown(select, { key: "Escape" })).toBe(false);
+    expect(fireEvent.keyDown(select, { key: 'Escape' })).toBe(false);
     expect(scalar).toHaveFocus();
   });
 
-  it("offscreen row를 포함한 End와 type-ahead가 mounted order를 사용하지 않는다", () => {
+  it('offscreen row를 포함한 End와 type-ahead가 mounted order를 사용하지 않는다', () => {
     vi.useFakeTimers();
     const projection = createIndexedProjection(100_000);
     projection.subscribe(() => undefined);
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "end" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'end' },
     });
 
     expect(projection.read().busy).toBe(false);
-    expect(
-      logicalIndexOf(projection.read().rows.find((row) => row.active)!.id),
-    ).toBe(99_999);
+    expect(logicalIndexOf(projection.read().rows.find((row) => row.active)!.id)).toBe(99_999);
 
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "home" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'home' },
     });
     projection.send({
-      type: "intent",
-      intent: { type: "type-ahead", text: "99999" },
+      type: 'intent',
+      intent: { type: 'type-ahead', text: '99999' },
     });
-    expect(projection.read().busy).toBe("type-ahead");
+    expect(projection.read().busy).toBe('type-ahead');
     completeSequentialSeek();
 
-    expect(
-      logicalIndexOf(projection.read().rows.find((row) => row.active)!.id),
-    ).toBe(99_999);
+    expect(logicalIndexOf(projection.read().rows.find((row) => row.active)!.id)).toBe(99_999);
   });
 
-  it("no-match type-ahead는 logical active를 유지한 채 budget continuation으로 처리한다", () => {
+  it('no-match type-ahead는 logical active를 유지한 채 budget continuation으로 처리한다', () => {
     vi.useFakeTimers();
     const projection = createIndexedProjection(100_000);
     projection.subscribe(() => undefined);
     const activeBefore = projection.read().rows.find((row) => row.active)!.id;
 
     projection.send({
-      type: "intent",
-      intent: { type: "type-ahead", text: "missing" },
+      type: 'intent',
+      intent: { type: 'type-ahead', text: 'missing' },
     });
 
-    expect(projection.read().busy).toBe("type-ahead");
-    expect(projection.read().rows.find((row) => row.active)?.id).toEqual(
-      activeBefore,
-    );
+    expect(projection.read().busy).toBe('type-ahead');
+    expect(projection.read().rows.find((row) => row.active)?.id).toEqual(activeBefore);
     completeSequentialSeek();
     expect(projection.read().busy).toBe(false);
   });
 
-  it("새 navigation과 source replacement가 이전 generation을 무효화한다", () => {
+  it('새 navigation과 source replacement가 이전 generation을 무효화한다', () => {
     vi.useFakeTimers();
     const projection = createIndexedProjection(100_000);
     projection.subscribe(() => undefined);
@@ -1153,7 +1041,7 @@ describe("virtual tree logical interaction", () => {
     const stale = projection.read().focusRequest?.generation;
 
     projection.send({
-      type: "replace-inputs",
+      type: 'replace-inputs',
       inputs: createProjectionInputs(new Uint32Array(100_000)),
     });
     projection.send(focusPathEvent(pathAt(10), false));
@@ -1164,7 +1052,7 @@ describe("virtual tree logical interaction", () => {
     expect(logicalIndexOf(projection.read().focusRequest!.id)).toBe(10);
   });
 
-  it("indexed focus-path는 source catalog 전체를 materialize하지 않는다", () => {
+  it('indexed focus-path는 source catalog 전체를 materialize하지 않는다', () => {
     const fixture = createIndexedChildFixture(new Uint32Array(100_000));
     try {
       const projection = createProjectionFor(fixture.snapshot.rootValue, {
@@ -1180,50 +1068,38 @@ describe("virtual tree logical interaction", () => {
     }
   });
 
-  it("collection과 array-group Enter는 logical expansion을 적용한다", () => {
+  it('collection과 array-group Enter는 logical expansion을 적용한다', () => {
     const collection = createProjectionFor(
       { collection: { leaf: 1 } },
-      { shouldCollapse: ({ name }) => name !== "root" },
+      { shouldCollapse: ({ name }) => name !== 'root' },
     );
-    const collectionRow = collection
-      .read()
-      .rows.find((row) => row.label === "collection")!;
+    const collectionRow = collection.read().rows.find((row) => row.label === 'collection')!;
     collection.send({
-      type: "intent",
-      intent: { type: "expand", id: collectionRow.id, expanded: true },
+      type: 'intent',
+      intent: { type: 'expand', id: collectionRow.id, expanded: true },
     });
     expect(
-      collection
-        .read()
-        .rows.find((row) => row.id.rawId === collectionRow.id.rawId)?.expanded,
+      collection.read().rows.find((row) => row.id.rawId === collectionRow.id.rawId)?.expanded,
     ).toBe(true);
 
-    const groups = createProjectionFor(
-      { values: [0, 1, 2] },
-      { groupArraysAfterLength: 2 },
-    );
-    const groupRow = groups
-      .read()
-      .rows.find((row) => row.kind === "array-group")!;
+    const groups = createProjectionFor({ values: [0, 1, 2] }, { groupArraysAfterLength: 2 });
+    const groupRow = groups.read().rows.find((row) => row.kind === 'array-group')!;
     groups.send({
-      type: "intent",
-      intent: { type: "expand", id: groupRow.id, expanded: true },
+      type: 'intent',
+      intent: { type: 'expand', id: groupRow.id, expanded: true },
     });
-    expect(
-      groups.read().rows.find((row) => row.id.rawId === groupRow.id.rawId)
-        ?.expanded,
-    ).toBe(true);
+    expect(groups.read().rows.find((row) => row.id.rawId === groupRow.id.rawId)?.expanded).toBe(
+      true,
+    );
   });
 
-  it("scalar Enter는 activation request를 만든다", () => {
+  it('scalar Enter는 activation request를 만든다', () => {
     const projection = createProjectionFor({ scalar: 1 });
-    const scalar = projection
-      .read()
-      .rows.find((row) => row.label === "scalar")!;
+    const scalar = projection.read().rows.find((row) => row.label === 'scalar')!;
 
     projection.send({
-      type: "intent",
-      intent: { type: "activate", id: scalar.id },
+      type: 'intent',
+      intent: { type: 'activate', id: scalar.id },
     });
 
     expect(projection.read().focusRequest).toMatchObject({
@@ -1232,7 +1108,7 @@ describe("virtual tree logical interaction", () => {
     });
   });
 
-  it("reference Enter는 canonical logical target으로 이동한다", () => {
+  it('reference Enter는 canonical logical target으로 이동한다', () => {
     const shared = { leaf: 1 };
     const projection = createProjectionFor({
       canonical: shared,
@@ -1240,35 +1116,24 @@ describe("virtual tree logical interaction", () => {
     });
     const reference = projection
       .read()
-      .rows.find(
-        (row) =>
-          row.kind === "document" && row.node.documentKind === "reference",
-      );
-    if (
-      reference?.kind !== "document" ||
-      reference.node.documentKind !== "reference"
-    ) {
-      throw new Error("reference row가 필요하다.");
+      .rows.find((row) => row.kind === 'document' && row.node.documentKind === 'reference');
+    if (reference?.kind !== 'document' || reference.node.documentKind !== 'reference') {
+      throw new Error('reference row가 필요하다.');
     }
 
     projection.send(focusPathEvent(reference.path, false));
 
-    expect(projection.read().focusRequest?.id.rawId).toBe(
-      'document:["property","canonical"]',
-    );
+    expect(projection.read().focusRequest?.id.rawId).toBe('document:["property","canonical"]');
   });
 
-  it("focus-path는 접힌 조상을 열어 offscreen logical target을 포함한다", () => {
-    const projection = createProjectionFor(
-      { closed: { leaf: 1 } },
-      { shouldCollapse: () => true },
-    );
+  it('focus-path는 접힌 조상을 열어 offscreen logical target을 포함한다', () => {
+    const projection = createProjectionFor({ closed: { leaf: 1 } }, { shouldCollapse: () => true });
 
     projection.send(
       focusPathEvent(
         [
-          { kind: "property", key: "closed", label: "closed" },
-          { kind: "property", key: "leaf", label: "leaf" },
+          { kind: 'property', key: 'closed', label: 'closed' },
+          { kind: 'property', key: 'leaf', label: 'leaf' },
         ],
         true,
       ),
@@ -1276,14 +1141,14 @@ describe("virtual tree logical interaction", () => {
 
     expect(projection.read().focusRequest).toMatchObject({
       id: {
-        kind: "document",
+        kind: 'document',
         rawId: 'document:["property","closed"]/["property","leaf"]',
       },
       activate: true,
     });
   });
 
-  it("grouped array의 offscreen path는 array-group을 열어 focus한다", () => {
+  it('grouped array의 offscreen path는 array-group을 열어 focus한다', () => {
     const projection = createProjectionFor(
       { values: [0, 1, 2, 3, 4, 5] },
       { groupArraysAfterLength: 2 },
@@ -1292,8 +1157,8 @@ describe("virtual tree logical interaction", () => {
     projection.send(
       focusPathEvent(
         [
-          { kind: "property", key: "values", label: "values" },
-          { kind: "index", index: 5, label: "5" },
+          { kind: 'property', key: 'values', label: 'values' },
+          { kind: 'index', index: 5, label: '5' },
         ],
         true,
       ),
@@ -1301,151 +1166,142 @@ describe("virtual tree logical interaction", () => {
 
     expect(projection.read().focusRequest).toMatchObject({
       id: {
-        kind: "document",
+        kind: 'document',
         rawId: 'document:["property","values"]/["index",5]',
       },
       activate: true,
     });
   });
 
-  it("pending navigation은 이전 delivery request를 즉시 무효화한다", () => {
+  it('pending navigation은 이전 delivery request를 즉시 무효화한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     projection.subscribe(() => undefined);
     const root = projection.read().rows[0]!;
     projection.send({
-      type: "intent",
-      intent: { type: "activate", id: root.id },
+      type: 'intent',
+      intent: { type: 'activate', id: root.id },
     });
     const previous = projection.read().focusRequest;
 
     projection.send({
-      type: "intent",
-      intent: { type: "type-ahead", text: "missing" },
+      type: 'intent',
+      intent: { type: 'type-ahead', text: 'missing' },
     });
 
     expect(previous).not.toBeNull();
-    expect(projection.read().busy).toBe("type-ahead");
+    expect(projection.read().busy).toBe('type-ahead');
     expect(projection.read().focusRequest).toBeNull();
   });
 
-  it("activation은 pending navigation scheduler를 취소한다", () => {
+  it('activation은 pending navigation scheduler를 취소한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     projection.subscribe(() => undefined);
     const root = projection.read().rows[0]!;
 
     projection.send({
-      type: "intent",
-      intent: { type: "type-ahead", text: "missing" },
+      type: 'intent',
+      intent: { type: 'type-ahead', text: 'missing' },
     });
-    expect(projection.read().busy).toBe("type-ahead");
+    expect(projection.read().busy).toBe('type-ahead');
     projection.send({
-      type: "intent",
-      intent: { type: "focus-actions", id: root.id },
+      type: 'intent',
+      intent: { type: 'focus-actions', id: root.id },
     });
 
     expect(vi.getTimerCount()).toBe(0);
     expect(projection.read().busy).toBe(false);
   });
 
-  it("offscreen sequential Up은 busy continuation 뒤 logical predecessor로 이동한다", () => {
+  it('offscreen sequential Up은 busy continuation 뒤 logical predecessor로 이동한다', () => {
     vi.useFakeTimers();
     const projection = createSequentialProjection(10_000);
     projection.subscribe(() => undefined);
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "end" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'end' },
     });
     completeSequentialSeek();
     const end = projection.read().focusRequest!;
 
     for (const scrollTop of [0, 2_400, 4_800, 7_200, 9_600]) {
-      projection.send({ type: "viewport", scrollTop, height: 480 });
+      projection.send({ type: 'viewport', scrollTop, height: 480 });
       completeSequentialSeek();
     }
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "up" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'up' },
     });
 
-    expect(projection.read().busy).toBe("seeking");
+    expect(projection.read().busy).toBe('seeking');
     completeSequentialSeek();
     expect(projection.read().focusRequest?.id).not.toEqual(end.id);
   });
 
-  it("Right/Left는 projection의 child와 parent를 이동한다", () => {
+  it('Right/Left는 projection의 child와 parent를 이동한다', () => {
     const projection = createProjectionFor(
       { parent: { child: 1 } },
       { shouldCollapse: () => true },
     );
 
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "right" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'right' },
     });
     expect(projection.read().rows[0]?.expanded).toBe(true);
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "right" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'right' },
     });
-    expect(projection.read().rows.find((row) => row.active)?.label).toBe(
-      "parent",
-    );
+    expect(projection.read().rows.find((row) => row.active)?.label).toBe('parent');
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "left" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'left' },
     });
-    expect(projection.read().rows.find((row) => row.active)?.label).toBe(
-      "root",
-    );
+    expect(projection.read().rows.find((row) => row.active)?.label).toBe('root');
   });
 
-  it("Space activation과 F2 action-focus를 서로 다른 focus target으로 요청한다", () => {
+  it('Space activation과 F2 action-focus를 서로 다른 focus target으로 요청한다', () => {
     const projection = createProjectionFor({ scalar: 1 });
-    const scalar = projection
-      .read()
-      .rows.find((row) => row.label === "scalar")!;
+    const scalar = projection.read().rows.find((row) => row.label === 'scalar')!;
 
     projection.send({
-      type: "intent",
-      intent: { type: "activate", id: scalar.id },
+      type: 'intent',
+      intent: { type: 'activate', id: scalar.id },
     });
     expect(projection.read().focusRequest).toMatchObject({
       id: scalar.id,
       activate: true,
-      target: "row",
+      target: 'row',
     });
     projection.send({
-      type: "intent",
-      intent: { type: "focus-actions", id: scalar.id },
+      type: 'intent',
+      intent: { type: 'focus-actions', id: scalar.id },
     });
     expect(projection.read().focusRequest).toMatchObject({
       id: scalar.id,
       activate: false,
-      target: "actions",
+      target: 'actions',
     });
   });
 
-  it("sparse grouped array의 path navigation은 표시 child ordinal group을 확장한다", () => {
+  it('sparse grouped array의 path navigation은 표시 child ordinal group을 확장한다', () => {
     const values: number[] = [];
     values[0] = 0;
     values[2] = 2;
     values[4] = 4;
     values[5] = 5;
-    const projection = createProjectionFor(
-      { values },
-      { groupArraysAfterLength: 2 },
-    );
+    const projection = createProjectionFor({ values }, { groupArraysAfterLength: 2 });
     projection.send(
       focusPathEvent(
         Object.freeze([
           Object.freeze({
-            kind: "property" as const,
-            key: "values",
-            label: "values",
+            kind: 'property' as const,
+            key: 'values',
+            label: 'values',
           }),
-          Object.freeze({ kind: "index" as const, index: 5, label: "5" }),
+          Object.freeze({ kind: 'index' as const, index: 5, label: '5' }),
         ]),
         true,
       ),
@@ -1454,7 +1310,7 @@ describe("virtual tree logical interaction", () => {
     expect(projection.read().focusRequest?.id.rawId).toContain('["index",5]');
   });
 
-  it("sortKeys grouped array의 path navigation은 정렬된 child ordinal group을 확장한다", () => {
+  it('sortKeys grouped array의 path navigation은 정렬된 child ordinal group을 확장한다', () => {
     const values = Array.from({ length: 12 }, (_, index) => index);
     const base = createValueSnapshot({ values });
     const childAccess = (
@@ -1465,23 +1321,21 @@ describe("virtual tree logical interaction", () => {
       if (node.value !== values || !options.sortKeys) return access;
       const ordered = access
         .request(
-          { type: "range" as const, start: 0, count: access.exactCount! },
+          { type: 'range' as const, start: 0, count: access.exactCount! },
           { maxSteps: 1_000 },
         )
         .children.slice()
         .reverse();
       return {
-        performanceGrade: "eager-fallback" as const,
+        performanceGrade: 'eager-fallback' as const,
         exactCount: ordered.length,
         request: (request: {
-          readonly type: "range";
+          readonly type: 'range';
           readonly start: number;
           readonly count: number;
         }) => ({
-          status: "complete" as const,
-          children: Object.freeze(
-            ordered.slice(request.start, request.start + request.count),
-          ),
+          status: 'complete' as const,
+          children: Object.freeze(ordered.slice(request.start, request.start + request.count)),
         }),
       };
     };
@@ -1497,7 +1351,7 @@ describe("virtual tree logical interaction", () => {
       createDeterministicVirtualLayout({ estimate: 24 }),
     );
     projection.send({
-      type: "viewport",
+      type: 'viewport',
       scrollTop: 0,
       height: inputs.viewportHeight,
     });
@@ -1505,11 +1359,11 @@ describe("virtual tree logical interaction", () => {
       focusPathEvent(
         Object.freeze([
           Object.freeze({
-            kind: "property" as const,
-            key: "values",
-            label: "values",
+            kind: 'property' as const,
+            key: 'values',
+            label: 'values',
           }),
-          Object.freeze({ kind: "index" as const, index: 10, label: "10" }),
+          Object.freeze({ kind: 'index' as const, index: 10, label: '10' }),
         ]),
         true,
       ),
@@ -1518,7 +1372,7 @@ describe("virtual tree logical interaction", () => {
     expect(projection.read().focusRequest?.id.rawId).toContain('["index",10]');
   });
 
-  it("pending layout의 collapsed Right는 한 key input으로 child까지 이동하지 않는다", () => {
+  it('pending layout의 collapsed Right는 한 key input으로 child까지 이동하지 않는다', () => {
     vi.useFakeTimers();
     const children = new Map<number, number>();
     for (let index = 0; index < 1_000; index += 1) children.set(index, index);
@@ -1532,52 +1386,48 @@ describe("virtual tree logical interaction", () => {
     );
     projection.subscribe(() => undefined);
     projection.send({
-      type: "viewport",
+      type: 'viewport',
       scrollTop: 0,
       height: inputs.viewportHeight,
     });
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "right" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'right' },
     });
     completeSequentialSeek();
-    const parent = projection
-      .read()
-      .rows.find((row) => row.label === "parent")!;
+    const parent = projection.read().rows.find((row) => row.label === 'parent')!;
     projection.send({
-      type: "intent",
-      intent: { type: "activate", id: parent.id },
+      type: 'intent',
+      intent: { type: 'activate', id: parent.id },
     });
 
     projection.send({
-      type: "intent",
-      intent: { type: "move", direction: "right" },
+      type: 'intent',
+      intent: { type: 'move', direction: 'right' },
     });
-    expect(projection.read().busy).toBe("seeking");
+    expect(projection.read().busy).toBe('seeking');
     completeSequentialSeek();
-    expect(projection.read().rows.find((row) => row.active)?.id).toEqual(
-      parent.id,
-    );
+    expect(projection.read().rows.find((row) => row.active)?.id).toEqual(parent.id);
   });
 
-  it("matched focus-recovery는 focus 전달 뒤 target pin을 남기지 않는다", async () => {
+  it('matched focus-recovery는 focus 전달 뒤 target pin을 남기지 않는다', async () => {
     const ref = createRef<InspectaHandle>();
     const events: string[] = [];
     const originalFocus = HTMLElement.prototype.focus;
-    const focusSpy = vi
-      .spyOn(HTMLElement.prototype, "focus")
-      .mockImplementation(function (this: HTMLElement) {
-        originalFocus.call(this);
-        if (
-          this.getAttribute("role") === "treeitem" &&
-          /^90000\b/.test(this.getAttribute("aria-label") ?? "")
-        ) {
-          expect(this.isConnected).toBe(true);
-          expect(events).toEqual(["scroll"]);
-          events.push("focus");
-        }
-      });
-    const onSelect = vi.fn(() => events.push("activate"));
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      originalFocus.call(this);
+      if (
+        this.getAttribute('role') === 'treeitem' &&
+        /^90000\b/.test(this.getAttribute('aria-label') ?? '')
+      ) {
+        expect(this.isConnected).toBe(true);
+        expect(events).toEqual(['scroll']);
+        events.push('focus');
+      }
+    });
+    const onSelect = vi.fn(() => events.push('activate'));
     const view = render(
       <Inspecta
         ref={ref}
@@ -1586,42 +1436,36 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     let scrollTop = 0;
-    Object.defineProperty(viewport, "scrollTop", {
+    Object.defineProperty(viewport, 'scrollTop', {
       configurable: true,
       get: () => scrollTop,
       set: (next: number) => {
         if (scrollTop === 0 && next > 0) {
-          expect(
-            view.container.querySelector(
-              '[role="treeitem"][aria-label^="90000"]',
-            ),
-          ).toBeNull();
-          events.push("scroll");
+          expect(view.container.querySelector('[role="treeitem"][aria-label^="90000"]')).toBeNull();
+          events.push('scroll');
         }
         scrollTop = next;
       },
     });
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
 
     act(() => ref.current?.expandAndFocusPath(pathAt(90_000)));
 
-    const target = await view.findByRole("treeitem", { name: /^90000\b/ });
+    const target = await view.findByRole('treeitem', { name: /^90000\b/ });
     await waitFor(() => expect(target).toHaveFocus());
-    expect(events).toEqual(["scroll", "focus", "activate"]);
+    expect(events).toEqual(['scroll', 'focus', 'activate']);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    view.getByRole("treeitem", { name: /^90001\b/ }).focus();
+    view.getByRole('treeitem', { name: /^90001\b/ }).focus();
     viewport.scrollTop = 0;
     fireEvent.scroll(viewport);
     await waitFor(() => expect(target).not.toBeInTheDocument());
     focusSpy.mockRestore();
   });
 
-  it("changed shape와 onSelect rerender는 이전 offscreen activation을 재전달하지 않는다", async () => {
+  it('changed shape와 onSelect rerender는 이전 offscreen activation을 재전달하지 않는다', async () => {
     const ref = createRef<InspectaHandle>();
     const value = new Uint32Array(100_000);
     const beforeSelect = vi.fn();
@@ -1634,12 +1478,12 @@ describe("virtual tree logical interaction", () => {
         onSelect={() => beforeSelect()}
       />,
     );
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
 
     act(() => ref.current?.expandAndFocusPath(pathAt(90_000)));
 
     await waitFor(() => {
-      expect(view.getByRole("treeitem", { name: /^90000\b/ })).toHaveFocus();
+      expect(view.getByRole('treeitem', { name: /^90000\b/ })).toHaveFocus();
     });
     expect(beforeSelect).toHaveBeenCalledTimes(1);
 
@@ -1654,13 +1498,13 @@ describe("virtual tree logical interaction", () => {
     );
 
     await waitFor(() => {
-      expect(view.getByRole("treeitem", { name: /^90000\b/ })).toHaveFocus();
+      expect(view.getByRole('treeitem', { name: /^90000\b/ })).toHaveFocus();
     });
     expect(beforeSelect).toHaveBeenCalledTimes(1);
     expect(afterSelect).not.toHaveBeenCalled();
   });
 
-  it("접힌 조상 아래 누락 path는 expansion과 DOM을 변경하지 않는다", () => {
+  it('접힌 조상 아래 누락 path는 expansion과 DOM을 변경하지 않는다', () => {
     const ref = createRef<InspectaHandle>();
     const view = render(
       <Inspecta
@@ -1670,43 +1514,38 @@ describe("virtual tree logical interaction", () => {
         virtualization={{ height: 480 }}
       />,
     );
-    const outer = view.getByRole("treeitem", { name: /^outer Object/ });
+    const outer = view.getByRole('treeitem', { name: /^outer Object/ });
     const before = view.container.querySelector('[role="tree"]')?.innerHTML;
-    expect(outer).toHaveAttribute("aria-expanded", "false");
-    expect(
-      view.queryByRole("treeitem", { name: /^present/ }),
-    ).not.toBeInTheDocument();
+    expect(outer).toHaveAttribute('aria-expanded', 'false');
+    expect(view.queryByRole('treeitem', { name: /^present/ })).not.toBeInTheDocument();
 
     act(() => {
       ref.current?.expandAndFocusPath([
-        { kind: "property", key: "outer", label: "outer" },
-        { kind: "property", key: "missing", label: "missing" },
-        { kind: "property", key: "leaf", label: "leaf" },
+        { kind: 'property', key: 'outer', label: 'outer' },
+        { kind: 'property', key: 'missing', label: 'missing' },
+        { kind: 'property', key: 'leaf', label: 'leaf' },
       ]);
     });
 
-    expect(
-      view.getByRole("treeitem", { name: /^outer Object/ }),
-    ).toHaveAttribute("aria-expanded", "false");
-    expect(
-      view.queryByRole("treeitem", { name: /^present/ }),
-    ).not.toBeInTheDocument();
-    expect(view.container.querySelector('[role="tree"]')?.innerHTML).toBe(
-      before,
+    expect(view.getByRole('treeitem', { name: /^outer Object/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
     );
+    expect(view.queryByRole('treeitem', { name: /^present/ })).not.toBeInTheDocument();
+    expect(view.container.querySelector('[role="tree"]')?.innerHTML).toBe(before);
   });
 
-  it("bounded-sequential navigation은 turn당 256 step으로 양보하고 새 이동이 이전 continuation을 취소한다", () => {
+  it('bounded-sequential navigation은 turn당 256 step으로 양보하고 새 이동이 이전 continuation을 취소한다', () => {
     vi.useFakeTimers();
     const ref = createRef<InspectaHandle>();
     const onSelect = vi.fn();
     let resolvedValues = 0;
-    const probe = valueAdapter("navigation-step-probe")
+    const probe = valueAdapter('navigation-step-probe')
       .when((value): value is never => {
-        if (typeof value === "number") resolvedValues += 1;
+        if (typeof value === 'number') resolvedValues += 1;
         return false;
       })
-      .scalar(() => ({ kind: "never", typeLabel: "Never", summary: "never" }))
+      .scalar(() => ({ kind: 'never', typeLabel: 'Never', summary: 'never' }))
       .build();
     const value = new Map<number, number>();
     for (let index = 0; index < 2_000; index += 1) value.set(index, index);
@@ -1724,10 +1563,10 @@ describe("virtual tree logical interaction", () => {
     act(() => {
       ref.current?.expandAndFocusPath([
         {
-          kind: "entry",
-          adapterId: "inspecta.map",
-          id: "entry-1537",
-          label: "1536",
+          kind: 'entry',
+          adapterId: 'inspecta.map',
+          id: 'entry-1537',
+          label: '1536',
         },
       ]);
     });
@@ -1742,7 +1581,7 @@ describe("virtual tree logical interaction", () => {
 
     act(() => {
       ref.current?.expandAndFocusPath([
-        { kind: "entry", adapterId: "inspecta.map", id: "entry-1", label: "0" },
+        { kind: 'entry', adapterId: 'inspecta.map', id: 'entry-1', label: '0' },
       ]);
     });
     const afterSupersession = resolvedValues;
@@ -1752,30 +1591,28 @@ describe("virtual tree logical interaction", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: [
-          { kind: "entry", adapterId: "inspecta.map", id: "entry-1", label: "0" },
-        ],
+        path: [{ kind: 'entry', adapterId: 'inspecta.map', id: 'entry-1', label: '0' }],
       }),
     );
-    expect(view.getByRole("treeitem", { name: /^0 Number 0/ })).toHaveFocus();
+    expect(view.getByRole('treeitem', { name: /^0 Number 0/ })).toHaveFocus();
   });
 
-  it("focus-left terminal은 pending focus-recovery target을 window 이동 뒤 해제한다", async () => {
+  it('focus-left terminal은 pending focus-recovery target을 window 이동 뒤 해제한다', async () => {
     const ref = createRef<InspectaHandle>();
     const onSelect = vi.fn();
     const targetFocus = vi.fn();
     const originalFocus = HTMLElement.prototype.focus;
-    const focusSpy = vi
-      .spyOn(HTMLElement.prototype, "focus")
-      .mockImplementation(function (this: HTMLElement) {
-        originalFocus.call(this);
-        if (
-          this.getAttribute("role") === "treeitem" &&
-          /^90000\b/.test(this.getAttribute("aria-label") ?? "")
-        ) {
-          targetFocus();
-        }
-      });
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      originalFocus.call(this);
+      if (
+        this.getAttribute('role') === 'treeitem' &&
+        /^90000\b/.test(this.getAttribute('aria-label') ?? '')
+      ) {
+        targetFocus();
+      }
+    });
     const view = render(
       <>
         <input aria-label="viewer 밖" />
@@ -1787,29 +1624,27 @@ describe("virtual tree logical interaction", () => {
         />
       </>,
     );
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
 
     act(() => {
       ref.current?.expandAndFocusPath(pathAt(90_000));
-      view.getByRole("textbox", { name: "viewer 밖" }).focus();
+      view.getByRole('textbox', { name: 'viewer 밖' }).focus();
     });
 
-    const target = await view.findByRole("treeitem", { name: /^90000\b/ });
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const target = await view.findByRole('treeitem', { name: /^90000\b/ });
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 0;
     fireEvent.scroll(viewport);
     await waitFor(() => expect(target).not.toBeInTheDocument());
     expect(target).not.toHaveFocus();
-    expect(view.getByRole("textbox", { name: "viewer 밖" })).toHaveFocus();
+    expect(view.getByRole('textbox', { name: 'viewer 밖' })).toHaveFocus();
     expect(targetFocus).not.toHaveBeenCalled();
     expect(onSelect).not.toHaveBeenCalled();
     focusSpy.mockRestore();
   });
 
-  it("superseded focus-recovery는 이전 target pin을 남기지 않는다", async () => {
+  it('superseded focus-recovery는 이전 target pin을 남기지 않는다', async () => {
     const ref = createRef<InspectaHandle>();
     const onSelect = vi.fn();
     const view = render(
@@ -1820,26 +1655,20 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
 
     act(() => {
       ref.current?.expandAndFocusPath(pathAt(90_000));
       ref.current?.expandAndFocusPath(pathAt(10));
     });
 
-    await waitFor(() =>
-      expect(view.getByRole("treeitem", { name: /^10\b/ })).toHaveFocus(),
-    );
-    expect(
-      view.queryByRole("treeitem", { name: /^90000\b/ }),
-    ).not.toBeInTheDocument();
+    await waitFor(() => expect(view.getByRole('treeitem', { name: /^10\b/ })).toHaveFocus());
+    expect(view.queryByRole('treeitem', { name: /^90000\b/ })).not.toBeInTheDocument();
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ path: pathAt(10) }),
-    );
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ path: pathAt(10) }));
   });
 
-  it("source-replaced focus-recovery는 이전 target pin을 남기지 않는다", async () => {
+  it('source-replaced focus-recovery는 이전 target pin을 남기지 않는다', async () => {
     const ref = createRef<InspectaHandle>();
     const onSelect = vi.fn();
     const view = render(
@@ -1850,7 +1679,7 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
 
     act(() => {
       ref.current?.expandAndFocusPath(pathAt(90_000));
@@ -1863,16 +1692,12 @@ describe("virtual tree logical interaction", () => {
         />,
       );
     });
-    const viewport = view.container.querySelector<HTMLElement>(
-      "[data-inspecta-virtual-viewport]",
-    );
-    if (viewport === null) throw new Error("virtual viewport가 필요하다.");
+    const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+    if (viewport === null) throw new Error('virtual viewport가 필요하다.');
     viewport.scrollTop = 0;
     fireEvent.scroll(viewport);
     await waitFor(() => {
-      expect(
-        view.queryByRole("treeitem", { name: /^90000\b/ }),
-      ).not.toBeInTheDocument();
+      expect(view.queryByRole('treeitem', { name: /^90000\b/ })).not.toBeInTheDocument();
     });
     expect(onSelect).not.toHaveBeenCalled();
 
@@ -1883,13 +1708,10 @@ describe("virtual tree logical interaction", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("indexed path 탐색은 focus 전 외부 focus supersession에서 speculative 상태를 rollback한다", () => {
+  it('indexed path 탐색은 focus 전 외부 focus supersession에서 speculative 상태를 rollback한다', () => {
     const value = new Uint32Array(1_000);
     const lifecycle = { commits: 0, rollbacks: 0 };
-    const snapshot = observeExplorationLifecycle(
-      createValueSnapshot(value),
-      lifecycle,
-    );
+    const snapshot = observeExplorationLifecycle(createValueSnapshot(value), lifecycle);
     const ref = createRef<InspectaHandle>();
     const view = renderJsonViewerWithActions({
       value,
@@ -1908,30 +1730,30 @@ describe("virtual tree logical interaction", () => {
         </>
       ),
     });
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
     lifecycle.commits = 0;
     lifecycle.rollbacks = 0;
 
     act(() => {
       ref.current?.expandAndFocusPath(pathAt(500));
-      view.getByRole("button", { name: "outside" }).focus();
+      view.getByRole('button', { name: 'outside' }).focus();
     });
 
     expect(lifecycle.commits).toBe(0);
     expect(lifecycle.rollbacks).toBe(1);
   });
 
-  it("near-viewport indexed navigation과 같은 commit의 source 교체는 새 값을 렌더한다", async () => {
+  it('near-viewport indexed navigation과 같은 commit의 source 교체는 새 값을 렌더한다', async () => {
     const before = new Uint32Array(100);
     const after = new Uint32Array(100);
     before[20] = 111;
     after[20] = 222;
     const renderedSummaries: string[] = [];
-    const numberAdapter = valueAdapter("source-generation-number")
-      .when((candidate): candidate is number => typeof candidate === "number")
+    const numberAdapter = valueAdapter('source-generation-number')
+      .when((candidate): candidate is number => typeof candidate === 'number')
       .scalar((value) => ({
-        kind: "number",
-        typeLabel: "Number",
+        kind: 'number',
+        typeLabel: 'Number',
         summary: String(value),
       }))
       .renderer(({ presentation }) => {
@@ -1951,7 +1773,7 @@ describe("virtual tree logical interaction", () => {
         onSelect={onSelect}
       />,
     );
-    view.getByRole("treeitem", { name: /^root/ }).focus();
+    view.getByRole('treeitem', { name: /^root/ }).focus();
     renderedSummaries.length = 0;
 
     act(() => {
@@ -1968,29 +1790,23 @@ describe("virtual tree logical interaction", () => {
     });
 
     await waitFor(() => {
-      expect(
-        view.getByRole("treeitem", { name: /^20 Number 222/ }),
-      ).toBeInTheDocument();
+      expect(view.getByRole('treeitem', { name: /^20 Number 222/ })).toBeInTheDocument();
     });
-    expect(
-      view.queryByRole("treeitem", { name: /^20 Number 111/ }),
-    ).not.toBeInTheDocument();
-    expect(renderedSummaries).not.toContain("111");
-    expect(renderedSummaries).toContain("222");
+    expect(view.queryByRole('treeitem', { name: /^20 Number 111/ })).not.toBeInTheDocument();
+    expect(renderedSummaries).not.toContain('111');
+    expect(renderedSummaries).toContain('222');
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("virtual F2는 row가 mount된 뒤 첫 사용 가능 action으로 focus한다", async () => {
-    const view = render(
-      <Inspecta value={{ scalar: 1 }} virtualization={{ height: 480 }} />,
-    );
-    const scalar = view.getByRole("treeitem", { name: /^scalar Number 1/ });
+  it('virtual F2는 row가 mount된 뒤 첫 사용 가능 action으로 focus한다', async () => {
+    const view = render(<Inspecta value={{ scalar: 1 }} virtualization={{ height: 480 }} />);
+    const scalar = view.getByRole('treeitem', { name: /^scalar Number 1/ });
     scalar.focus();
 
-    fireEvent.keyDown(scalar, { key: "F2" });
+    fireEvent.keyDown(scalar, { key: 'F2' });
 
     await waitFor(() => {
-      const copy = view.getByRole("button", { name: /^Copy scalar/ });
+      const copy = view.getByRole('button', { name: /^Copy scalar/ });
       expect(copy).toHaveFocus();
       expect(copy.closest('[role="treeitem"]')).toBe(scalar);
     });

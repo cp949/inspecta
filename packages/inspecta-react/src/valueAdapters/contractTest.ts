@@ -1,7 +1,4 @@
-import {
-  compiledAdapterSymbol,
-  type InternalValueAdapter,
-} from './internalTypes.js';
+import { compiledAdapterSymbol, type InternalValueAdapter } from './internalTypes.js';
 import type {
   ChildFactory,
   DocumentChild,
@@ -72,10 +69,7 @@ export function testValueAdapter<T>(
       path = materializeDocumentPath(fixture.path ?? [], 'fixture path');
     } catch (cause) {
       if (cause instanceof InvalidDocumentPathSegmentError) {
-        throw createCausalError(
-          `${prefix}: fixture path contains an invalid segment`,
-          cause,
-        );
+        throw createCausalError(`${prefix}: fixture path contains an invalid segment`, cause);
       }
       throw cause;
     }
@@ -136,40 +130,36 @@ export function testValueAdapter<T>(
     }
 
     if (compiled.shape.kind === 'collection') {
-      const readChildren = () => runPhase(prefix, 'children', () => {
-        const result = compiled.shape.kind === 'collection'
-          ? compiled.shape.children(
-              fixture.value,
-              createContractChildFactory<T>(adapter.id),
-            )
-          : [];
-        if (isPromiseLike(result)) {
-          throw new InvalidContractResult('children phase must be synchronous');
-        }
-        return Array.from(result);
-      });
+      const readChildren = () =>
+        runPhase(prefix, 'children', () => {
+          const result =
+            compiled.shape.kind === 'collection'
+              ? compiled.shape.children(fixture.value, createContractChildFactory<T>(adapter.id))
+              : [];
+          if (isPromiseLike(result)) {
+            throw new InvalidContractResult('children phase must be synchronous');
+          }
+          return Array.from(result);
+        });
       const firstChildren = readChildren();
       const secondChildren = readChildren();
       runPhase(prefix, 'children', () => assertUniqueChildSegments(firstChildren));
       runPhase(prefix, 'children', () => assertUniqueChildSegments(secondChildren));
-      if (
-        !runPhase(prefix, 'children', () =>
-          childContractsEqual(firstChildren, secondChildren),
-        )
-      ) {
+      if (!runPhase(prefix, 'children', () => childContractsEqual(firstChildren, secondChildren))) {
         throw new Error(`${prefix}: children must be deterministic`);
       }
     }
 
     if (compiled.strictJson !== undefined) {
       const project = compiled.strictJson;
-      const readProjection = () => runPhase(prefix, 'copy', () => {
-        const result = project(fixture.value);
-        if (isPromiseLike(result)) {
-          throw new InvalidContractResult('copy phase must be synchronous');
-        }
-        return result;
-      });
+      const readProjection = () =>
+        runPhase(prefix, 'copy', () => {
+          const result = project(fixture.value);
+          if (isPromiseLike(result)) {
+            throw new InvalidContractResult('copy phase must be synchronous');
+          }
+          return result;
+        });
       const firstProjection = readProjection();
       const secondProjection = readProjection();
       const validProjection = runPhase(
@@ -189,9 +179,7 @@ export function testValueAdapter<T>(
       if (
         fixture.expectedStrictJson !== undefined &&
         (!runPhase(prefix, 'copy', () => isStrictJson(fixture.expectedStrictJson)) ||
-          !runPhase(prefix, 'copy', () =>
-            valuesEqual(firstProjection, fixture.expectedStrictJson),
-          ))
+          !runPhase(prefix, 'copy', () => valuesEqual(firstProjection, fixture.expectedStrictJson)))
       ) {
         throw new Error(`${prefix}: strict JSON projection did not match the fixture expectation`);
       }
@@ -205,13 +193,14 @@ export function testValueAdapter<T>(
       }
       const [input, expectedValue] = fixture.editRoundTrip;
       const codec = compiled.shape.edit;
-      const readParsed = () => runPhase(prefix, 'edit-parse', () => {
-        const result = codec.parse(input);
-        if (isPromiseLike(result)) {
-          throw new InvalidContractResult('edit-parse phase must be synchronous');
-        }
-        return result;
-      });
+      const readParsed = () =>
+        runPhase(prefix, 'edit-parse', () => {
+          const result = codec.parse(input);
+          if (isPromiseLike(result)) {
+            throw new InvalidContractResult('edit-parse phase must be synchronous');
+          }
+          return result;
+        });
       const firstParsed = readParsed();
       const secondParsed = readParsed();
       const parsedValues = runPhase(prefix, 'edit-parse', () => {
@@ -234,13 +223,14 @@ export function testValueAdapter<T>(
       ) {
         throw new Error(`${prefix}: edit-parse phase did not match the fixture expectation`);
       }
-      const formatParsed = (parsed: T) => runPhase(prefix, 'edit-format', () => {
-        const result = codec.format(parsed);
-        if (isPromiseLike(result)) {
-          throw new InvalidContractResult('edit-format phase must be synchronous');
-        }
-        return result;
-      });
+      const formatParsed = (parsed: T) =>
+        runPhase(prefix, 'edit-format', () => {
+          const result = codec.format(parsed);
+          if (isPromiseLike(result)) {
+            throw new InvalidContractResult('edit-format phase must be synchronous');
+          }
+          return result;
+        });
       const firstFormatted = formatParsed(parsedValues[0]);
       const secondFormatted = formatParsed(parsedValues[1]);
       if (firstFormatted !== input || secondFormatted !== input) {
@@ -251,9 +241,7 @@ export function testValueAdapter<T>(
     if (fixture.expectedRawSelection !== undefined) {
       const actual = compiled.exposeRaw ? 'available' : 'hidden';
       if (actual !== fixture.expectedRawSelection) {
-        throw new Error(
-          `${prefix}: raw selection must be ${fixture.expectedRawSelection}`,
-        );
+        throw new Error(`${prefix}: raw selection must be ${fixture.expectedRawSelection}`);
       }
     }
 
@@ -323,10 +311,7 @@ function readCompiledAdapter<T>(adapter: ValueAdapter<T>) {
     if (cause instanceof InvalidContractResult) {
       throw cause;
     }
-    throw createCausalError(
-      `adapter "${adapter.id}" contract could not be inspected`,
-      cause,
-    );
+    throw createCausalError(`adapter "${adapter.id}" contract could not be inspected`, cause);
   }
 }
 
@@ -423,11 +408,7 @@ function createContractChildFactory<Parent>(adapterId: string): ChildFactory<Par
         id = `entry-${nextEntryId}`;
         entryIds.set(token, id);
       }
-      return child(
-        { kind: 'entry', adapterId, id, label },
-        value,
-        options?.replace,
-      );
+      return child({ kind: 'entry', adapterId, id, label }, value, options?.replace);
     },
   };
 }
@@ -436,15 +417,11 @@ function assertUniqueChildSegments(children: readonly DocumentChild<unknown>[]):
   const identities = new Set<string>();
   children.forEach((child, index) => {
     if (child === null || typeof child !== 'object' || child.segment === undefined) {
-      throw new InvalidContractResult(
-        `children phase returned an invalid child at index ${index}`,
-      );
+      throw new InvalidContractResult(`children phase returned an invalid child at index ${index}`);
     }
     let identity: string;
     try {
-      identity = documentPathSegmentIdentityKey(
-        materializeDocumentPathSegment(child.segment),
-      );
+      identity = documentPathSegmentIdentityKey(materializeDocumentPathSegment(child.segment));
     } catch (cause) {
       if (cause instanceof InvalidDocumentPathSegmentError) {
         throw new InvalidContractResult(`invalid child segment at index ${index}`);
@@ -470,8 +447,7 @@ function childContractsEqual(
     const secondChild = second[index]!;
     if (
       !valuesEqual(firstChild.segment, secondChild.segment) ||
-      (firstChild.replacement === undefined) !==
-        (secondChild.replacement === undefined)
+      (firstChild.replacement === undefined) !== (secondChild.replacement === undefined)
     ) {
       return false;
     }
@@ -480,11 +456,7 @@ function childContractsEqual(
 }
 
 function isStrictJson(value: unknown, seen = new WeakSet<object>()): value is JsonValue {
-  if (
-    value === null ||
-    typeof value === 'boolean' ||
-    typeof value === 'string'
-  ) {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') {
     return true;
   }
   if (typeof value === 'number') {
@@ -609,9 +581,7 @@ function fixtureValuesEqual<T>(
   return runPhase(prefix, 'fixture-equality', () => {
     const result = fixture.equals?.(actual, expected);
     if (isPromiseLike(result) || typeof result !== 'boolean') {
-      throw new InvalidContractResult(
-        'fixture-equality phase must return a synchronous boolean',
-      );
+      throw new InvalidContractResult('fixture-equality phase must return a synchronous boolean');
     }
     return result;
   });

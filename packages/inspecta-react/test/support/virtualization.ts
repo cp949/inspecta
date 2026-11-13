@@ -1,7 +1,7 @@
-import { vi } from "vitest";
-import { createDeterministicVirtualLayout } from "../../src/visibleTree/layout.js";
-import { createVisibleTreeProjection } from "../../src/visibleTree/projection.js";
-import type { InspectaAppearanceProps } from "../../src/types.js";
+import { vi } from 'vitest';
+import { createDeterministicVirtualLayout } from '../../src/visibleTree/layout.js';
+import { createVisibleTreeProjection } from '../../src/visibleTree/projection.js';
+import type { InspectaAppearanceProps } from '../../src/types.js';
 import type {
   ItemId,
   PinReason,
@@ -13,28 +13,29 @@ import type {
   VirtualLayoutEffect,
   VirtualLayoutSnapshot,
   VirtualLayoutSource,
-} from "../../src/visibleTree/types.js";
-import type { ValueAdapter } from "../../src/valueAdapters/types.js";
-import type { DocumentPath } from "../../src/valueAdapters/types.js";
-import { formatDocumentPathIdentity } from "../../src/valueAdapters/documentPath.js";
-import { createValueSnapshot } from "../../src/valueAdapters/snapshot.js";
+} from '../../src/visibleTree/types.js';
+import type { ValueAdapter } from '../../src/valueAdapters/types.js';
+import type { DocumentPath } from '../../src/valueAdapters/types.js';
+import { formatDocumentPathIdentity } from '../../src/valueAdapters/documentPath.js';
+import { createValueSnapshot } from '../../src/valueAdapters/snapshot.js';
 
 type IndexedSnapshot = ReturnType<typeof createValueSnapshot<Uint32Array>>;
 
 export function createIndexedChildFixture(value: Uint32Array): {
   readonly snapshot: IndexedSnapshot;
-  readonly node: ReturnType<IndexedSnapshot["resolve"]>;
+  readonly node: ReturnType<IndexedSnapshot['resolve']>;
   readonly readCount: () => number;
   restore(): void;
 } {
   const base = createValueSnapshot(value);
   let reads = 0;
   const reflectGet = Reflect.get;
-  const reflectGetSpy = vi.spyOn(Reflect, "get").mockImplementation(
-    (target, propertyKey, receiver) => {
+  const reflectGetSpy = vi
+    .spyOn(Reflect, 'get')
+    .mockImplementation((target, propertyKey, receiver) => {
       if (
         target === value &&
-        typeof propertyKey === "string" &&
+        typeof propertyKey === 'string' &&
         /^(?:0|[1-9]\d*)$/.test(propertyKey)
       ) {
         reads += 1;
@@ -42,8 +43,7 @@ export function createIndexedChildFixture(value: Uint32Array): {
       return receiver === undefined
         ? reflectGet(target, propertyKey)
         : reflectGet(target, propertyKey, receiver);
-    },
-  );
+    });
   return {
     snapshot: base,
     node: base.resolve(base.rootValue, [], null),
@@ -59,7 +59,7 @@ export function readRootAccess(value: unknown) {
 }
 
 export function makeId(index: number): ItemId {
-  return Object.freeze({ kind: "document", rawId: `document:${index}` });
+  return Object.freeze({ kind: 'document', rawId: `document:${index}` });
 }
 
 export function createLazyLayoutSource(count: number): VirtualLayoutSource & {
@@ -70,7 +70,7 @@ export function createLazyLayoutSource(count: number): VirtualLayoutSource & {
     rowCount: count,
     rowAt(index) {
       if (!Number.isInteger(index) || index < 0 || index >= count) {
-        throw new RangeError("layout row index");
+        throw new RangeError('layout row index');
       }
       reads += 1;
       return { index, id: makeId(index), estimatedHeight: 24 };
@@ -101,26 +101,26 @@ export function wrapVirtualLayout(
   return {
     plan: (operation: VirtualLayoutOperation) => {
       record(
-        operation.type === "batch"
-          ? `plan:batch:${operation.operations.map(({ type }) => type).join(",")}`
+        operation.type === 'batch'
+          ? `plan:batch:${operation.operations.map(({ type }) => type).join(',')}`
           : `plan:${operation.type}`,
       );
       return transformPlan(layout.plan(operation));
     },
     replaceSource: (revision, source, pinnedIndices) => {
-      record("mutation:replace-source");
+      record('mutation:replace-source');
       layout.replaceSource(revision, source, pinnedIndices);
     },
     setViewport: (viewport) => {
-      record("mutation:set-viewport");
+      record('mutation:set-viewport');
       layout.setViewport(viewport);
     },
     measure: (revision, rows) => {
-      record("mutation:measure");
+      record('mutation:measure');
       layout.measure(revision, rows);
     },
     scrollToIndex: (index) => {
-      record("mutation:scroll-to-index");
+      record('mutation:scroll-to-index');
       layout.scrollToIndex(index);
     },
     read: () => layout.read(),
@@ -147,23 +147,23 @@ export function createProjectionInputs(
     readonly height?: number;
     readonly sortKeys?: boolean;
     readonly groupArraysAfterLength?: number;
-    readonly shouldCollapse?: InspectaAppearanceProps["shouldCollapse"];
+    readonly shouldCollapse?: InspectaAppearanceProps['shouldCollapse'];
     readonly adapters?: readonly ValueAdapter[];
-    readonly snapshot?: ProjectionInputs["snapshot"];
-    readonly transaction?: ProjectionInputs["transaction"];
+    readonly snapshot?: ProjectionInputs['snapshot'];
+    readonly transaction?: ProjectionInputs['transaction'];
   } = {},
 ): ProjectionInputs {
   return {
     snapshot: options.snapshot ?? createValueSnapshot(value, options.adapters),
     appearance: {
-      name: "root",
+      name: 'root',
       collapsed: false,
       sortKeys: options.sortKeys ?? false,
       groupArraysAfterLength: options.groupArraysAfterLength ?? 100,
       shouldCollapse: options.shouldCollapse ?? false,
     },
     viewportHeight: options.height ?? 480,
-    transaction: options.transaction ?? { status: "idle" },
+    transaction: options.transaction ?? { status: 'idle' },
   };
 }
 
@@ -175,7 +175,7 @@ export function createProjectionFor(
   const layout = createDeterministicVirtualLayout({ estimate: 24 });
   const projection = createVisibleTreeProjection(inputs, layout);
   projection.send({
-    type: "viewport",
+    type: 'viewport',
     scrollTop: 0,
     height: inputs.viewportHeight,
   });
@@ -189,16 +189,14 @@ export function createIndexedProjection(count: number) {
 
 /** indexed source의 snapshot-local path를 만든다. */
 export function pathAt(index: number): DocumentPath {
-  return Object.freeze([
-    Object.freeze({ kind: "index" as const, index, label: String(index) }),
-  ]);
+  return Object.freeze([Object.freeze({ kind: 'index' as const, index, label: String(index) })]);
 }
 
 /** projection의 단일 intent channel로 path navigation을 보낸다. */
 export function focusPathEvent(path: DocumentPath, activate: boolean) {
   return {
-    type: "intent" as const,
-    intent: { type: "focus-path" as const, path, activate },
+    type: 'intent' as const,
+    intent: { type: 'focus-path' as const, path, activate },
   };
 }
 
@@ -217,11 +215,11 @@ export function projectIndexedRows(options: {
   return createProjectionFor(value, {
     height: options.height,
     transaction: {
-      status: "pending",
+      status: 'pending',
       generation: 1,
-      kind: "replace",
-      origin: "form",
-      path: [{ kind: "index", index: options.pin, label: String(options.pin) }],
+      kind: 'replace',
+      origin: 'form',
+      path: [{ kind: 'index', index: options.pin, label: String(options.pin) }],
       pathKey: `index:${options.pin}`,
       expectedNextRoot: value,
     },
@@ -250,7 +248,7 @@ export function createSequentialProjection(
   const inputs = createProjectionInputs(value);
   const projection = createVisibleTreeProjection(inputs, layout);
   projection.send({
-    type: "viewport",
+    type: 'viewport',
     scrollTop: 0,
     height: inputs.viewportHeight,
   });
@@ -278,29 +276,29 @@ export function createPinnedProjectionHarness(options: {
     { height: (options.viewportRows ?? 64) * 12 },
   );
   const ownerPath: DocumentPath = Object.freeze([
-    Object.freeze({ kind: "property" as const, key: "owner", label: "owner" }),
+    Object.freeze({ kind: 'property' as const, key: 'owner', label: 'owner' }),
   ]);
   const owner: ItemId = Object.freeze({
-    kind: "document",
+    kind: 'document',
     rawId: `document:${formatDocumentPathIdentity(ownerPath)}`,
   });
   const leafPath: DocumentPath = Object.freeze([
-    Object.freeze({ kind: "property" as const, key: "owner", label: "owner" }),
+    Object.freeze({ kind: 'property' as const, key: 'owner', label: 'owner' }),
     ...Array.from({ length: options.depth }, (_, index) =>
       Object.freeze({
-        kind: "property" as const,
+        kind: 'property' as const,
         key: `level-${index}`,
         label: `level-${index}`,
       }),
     ),
-    Object.freeze({ kind: "property" as const, key: "leaf", label: "leaf" }),
+    Object.freeze({ kind: 'property' as const, key: 'leaf', label: 'leaf' }),
   ]);
   const leaf: ItemId = Object.freeze({
-    kind: "document",
+    kind: 'document',
     rawId: `document:${formatDocumentPathIdentity(leafPath)}`,
   });
   const setLeafPin = (reason: PinReason, pinned: boolean): void => {
-    projection.send({ type: "pin", id: leaf, reason, pinned });
+    projection.send({ type: 'pin', id: leaf, reason, pinned });
   };
   return {
     projection,
@@ -310,10 +308,10 @@ export function createPinnedProjectionHarness(options: {
     releaseLeaf: (reason: PinReason) => setLeafPin(reason, false),
     collapseRootOwner: () =>
       projection.send({
-        type: "intent",
-        intent: { type: "expand", id: owner, expanded: false },
+        type: 'intent',
+        intent: { type: 'expand', id: owner, expanded: false },
       }),
-    isLeaf: (row: ProjectionFrame["rows"][number]) => sameItemId(row.id, leaf),
+    isLeaf: (row: ProjectionFrame['rows'][number]) => sameItemId(row.id, leaf),
   };
 }
 

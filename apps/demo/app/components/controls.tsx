@@ -1,4 +1,4 @@
-import styles from "../page.module.css";
+import styles from '../page.module.css';
 
 export function Toggle({
   label,
@@ -36,11 +36,7 @@ export function ColorControl({
   return (
     <label className={styles.colorControl}>
       <span>{label}</span>
-      <input
-        type="color"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
       <code>{value}</code>
     </label>
   );

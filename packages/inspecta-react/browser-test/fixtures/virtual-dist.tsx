@@ -78,9 +78,7 @@ shortStyle.textContent = `
 document.head.append(shortStyle);
 
 function navigateTo(index: number): void {
-  viewerRef.current?.expandAndFocusPath([
-    { kind: 'index', index, label: String(index) },
-  ]);
+  viewerRef.current?.expandAndFocusPath([{ kind: 'index', index, label: String(index) }]);
 }
 
 function VirtualFixture() {

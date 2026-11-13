@@ -47,9 +47,7 @@ describe('searchDocumentMatches', () => {
   });
 
   it('Map/Set/BigInt 값이 화면에 보이는 summary로 매칭된다', () => {
-    const mapSnapshot = createValueSnapshot(
-      new Map<string, bigint>([['count', 42n]]),
-    );
+    const mapSnapshot = createValueSnapshot(new Map<string, bigint>([['count', 42n]]));
     expect(searchDocumentMatches(mapSnapshot, '42n')).toEqual([
       {
         path: [
@@ -200,11 +198,7 @@ describe('searchDocumentMatches', () => {
       )
       .build();
     const onDiagnostic = vi.fn<(diagnostic: AdapterDiagnostic) => void>();
-    const snapshot = createValueSnapshot(
-      { inventory: new BrokenBag() },
-      [brokenBag],
-      onDiagnostic,
-    );
+    const snapshot = createValueSnapshot({ inventory: new BrokenBag() }, [brokenBag], onDiagnostic);
 
     expect(searchDocumentMatches(snapshot, 'needle')).toEqual([]);
     expect(onDiagnostic).toHaveBeenCalledTimes(1);

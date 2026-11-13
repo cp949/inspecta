@@ -91,10 +91,7 @@ function resolveTheme(theme: InspectaAppearanceProps['theme']): ResolvedTheme {
 }
 
 /** 모든 Document Value를 하나의 snapshot/render/event 경로로 처리한다. */
-function InspectaInner<Root>(
-  props: InspectaProps<Root>,
-  ref: ForwardedRef<InspectaHandle>,
-) {
+function InspectaInner<Root>(props: InspectaProps<Root>, ref: ForwardedRef<InspectaHandle>) {
   validateVirtualization(props.virtualization);
   const jsonViewerRef = useRef<InspectaHandle>(null);
   useImperativeHandle(
@@ -139,15 +136,15 @@ function InspectaInner<Root>(
       props.collapseStringsAfterLength ?? DEFAULT_PROPS.collapseStringsAfterLength,
     shouldCollapse:
       props.shouldCollapse === undefined ? DEFAULT_PROPS.shouldCollapse : props.shouldCollapse,
-    groupArraysAfterLength:
-      props.groupArraysAfterLength ?? DEFAULT_PROPS.groupArraysAfterLength,
+    groupArraysAfterLength: props.groupArraysAfterLength ?? DEFAULT_PROPS.groupArraysAfterLength,
     displayObjectSize: props.displayObjectSize ?? DEFAULT_PROPS.displayObjectSize,
     displayDataTypes: props.displayDataTypes ?? DEFAULT_PROPS.displayDataTypes,
     quotesOnKeys: props.quotesOnKeys ?? DEFAULT_PROPS.quotesOnKeys,
     displayArrayKey: props.displayArrayKey ?? DEFAULT_PROPS.displayArrayKey,
     sortKeys: props.sortKeys ?? DEFAULT_PROPS.sortKeys,
     validationMessage,
-    defaultValue: props.defaultValue === undefined ? DEFAULT_PROPS.defaultValue : props.defaultValue,
+    defaultValue:
+      props.defaultValue === undefined ? DEFAULT_PROPS.defaultValue : props.defaultValue,
     ariaLabel: props.ariaLabel,
     labels: props.labels,
   };

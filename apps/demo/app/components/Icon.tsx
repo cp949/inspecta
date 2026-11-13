@@ -1,28 +1,28 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react';
 
 export type IconName =
-  | "braces"
-  | "spark"
-  | "search"
-  | "palette"
-  | "layers"
-  | "arrow"
-  | "chevron"
-  | "check"
-  | "code"
-  | "pencil";
+  | 'braces'
+  | 'spark'
+  | 'search'
+  | 'palette'
+  | 'layers'
+  | 'arrow'
+  | 'chevron'
+  | 'check'
+  | 'code'
+  | 'pencil';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const common = {
     width: size,
     height: size,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
     strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
   };
   const paths: Record<IconName, ReactNode> = {
     braces: (

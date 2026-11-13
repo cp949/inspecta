@@ -75,7 +75,10 @@ export type AdapterChildCollectionResult =
   | {
       readonly ok: false;
       readonly code:
-        'ADAPTER_THROW' | 'ASYNC_RESULT' | 'INVALID_RESULT' | 'DUPLICATE_CHILD_SEGMENT';
+        | 'ADAPTER_THROW'
+        | 'ASYNC_RESULT'
+        | 'INVALID_RESULT'
+        | 'DUPLICATE_CHILD_SEGMENT';
       readonly cause?: unknown;
     };
 
@@ -556,7 +559,10 @@ export function collectBuiltInChildren(
   if (inspection.kind === 'array') {
     try {
       const arrayValue = value as readonly unknown[];
-      const factory = traversal.createChildFactory<readonly unknown[]>('inspecta.array', arrayValue);
+      const factory = traversal.createChildFactory<readonly unknown[]>(
+        'inspecta.array',
+        arrayValue,
+      );
       const children = materializeBuiltInDocumentChildren(
         collectArrayChildren(arrayValue, factory),
       );

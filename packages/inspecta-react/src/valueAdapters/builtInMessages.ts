@@ -25,10 +25,7 @@ export const STALE_SNAPSHOT = message(
 );
 export const INVALID_BOOLEAN = message('invalidBoolean', 'Enter true or false.');
 export const INVALID_NULL = message('invalidNull', 'Enter null.');
-export const INVALID_BIGINT_LITERAL = message(
-  'invalidInput',
-  'Enter an integer followed by n.',
-);
+export const INVALID_BIGINT_LITERAL = message('invalidInput', 'Enter an integer followed by n.');
 export const INVALID_DATE = message('invalidDate', 'Enter a valid ISO date.');
 export const INVALID_REGEXP = message(
   'invalidRegExp',
@@ -57,10 +54,7 @@ export const EDIT_PARSE_FAILED = message(
   'invalidInput',
   'The edit codec could not parse this value.',
 );
-export const EDIT_PARSE_ASYNC = message(
-  'invalidInput',
-  'The edit codec must parse synchronously.',
-);
+export const EDIT_PARSE_ASYNC = message('invalidInput', 'The edit codec must parse synchronously.');
 export const EDIT_PARSE_INVALID_RESULT = message(
   'invalidInput',
   'The edit codec returned an invalid parsed value.',

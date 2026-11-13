@@ -330,7 +330,12 @@ describe('tree interaction model', () => {
       expect(model.moveDown()).toEqual(doc('q'));
       expect(model.moveUp()).toEqual(doc('p'));
 
-      const restored = model.register({ ...doc('d'), parent: doc('p'), siblingIndex: 0, label: 'd' });
+      const restored = model.register({
+        ...doc('d'),
+        parent: doc('p'),
+        siblingIndex: 0,
+        label: 'd',
+      });
 
       expect(restored).toBe(false);
       expect(model.getActiveItem()).toEqual(doc('p'));
@@ -351,7 +356,12 @@ describe('tree interaction model', () => {
 
       model.setExpanded(doc('p'), true);
 
-      const restored = model.register({ ...doc('d'), parent: doc('p'), siblingIndex: 0, label: 'd' });
+      const restored = model.register({
+        ...doc('d'),
+        parent: doc('p'),
+        siblingIndex: 0,
+        label: 'd',
+      });
 
       expect(restored).toBe(false);
       expect(model.getActiveItem()).toEqual(doc('p'));
@@ -374,7 +384,12 @@ describe('tree interaction model', () => {
       // p는 이미 true이므로 이 호출은 값 변경이 없다(redundant, StrictMode 이중 호출 재현).
       model.setExpanded(doc('p'), true);
 
-      const restored = model.register({ ...doc('d'), parent: doc('p'), siblingIndex: 0, label: 'd' });
+      const restored = model.register({
+        ...doc('d'),
+        parent: doc('p'),
+        siblingIndex: 0,
+        label: 'd',
+      });
 
       expect(restored).toBe(true);
       expect(model.getActiveItem()).toEqual(doc('d'));
@@ -395,7 +410,12 @@ describe('tree interaction model', () => {
       // 같은 rawId로 다시 register하면 새 InternalNode가 만들어지므로(ensureNode가 lookup
       // 실패 시 새로 생성) pendingActiveRestoration.displaced(이전 객체)와 identity가
       // 다르다 — "다른 노드로 대체"와 동일하게 취급돼야 한다.
-      const restored = model.register({ ...doc('a'), parent: doc('root'), siblingIndex: 0, label: 'a' });
+      const restored = model.register({
+        ...doc('a'),
+        parent: doc('root'),
+        siblingIndex: 0,
+        label: 'a',
+      });
 
       expect(restored).toBe(false);
       expect(model.getActiveItem()).toEqual(doc('root'));
@@ -510,7 +530,12 @@ describe('tree interaction model', () => {
       expect(model.getVisibleOrder()).toEqual([doc('root')]);
 
       // 제거된 id를 다시 register하면 완전히 새 item으로 정상 동작해야 한다.
-      model.register({ ...doc('child'), parent: doc('root'), siblingIndex: 0, label: 'child-재등록' });
+      model.register({
+        ...doc('child'),
+        parent: doc('root'),
+        siblingIndex: 0,
+        label: 'child-재등록',
+      });
       expect(model.getVisibleOrder()).toEqual([doc('root'), doc('child')]);
     });
 
@@ -584,7 +609,9 @@ describe('tree interaction model', () => {
       const model = createTreeInteractionModel();
       model.register({ ...doc('root'), parent: null, siblingIndex: 0, label: 'root' });
       const calls: boolean[] = [];
-      const unsubscribe = model.subscribeExpansion(doc('root'), (isExpanded) => calls.push(isExpanded));
+      const unsubscribe = model.subscribeExpansion(doc('root'), (isExpanded) =>
+        calls.push(isExpanded),
+      );
       unsubscribe();
 
       model.setExpanded(doc('root'), true);

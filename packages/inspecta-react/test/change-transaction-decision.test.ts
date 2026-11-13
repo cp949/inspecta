@@ -23,7 +23,10 @@ describe('변경 transaction decision', () => {
     [undefined, { status: 'accepted' }],
     [false, { status: 'rejected' }],
     [{ status: 'accepted' }, { status: 'accepted' }],
-    [{ status: 'rejected', message: 'denied' }, { status: 'rejected', message: 'denied' }],
+    [
+      { status: 'rejected', message: 'denied' },
+      { status: 'rejected', message: 'denied' },
+    ],
   ])('decision %o를 정규화한다', (input, expected) => {
     expect(normalizeChangeDecision(input)).toEqual(expected);
   });

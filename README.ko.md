@@ -23,11 +23,11 @@ npm install @cp949/inspecta-react
 스타일은 자동 주입되지 않으므로 CSS를 직접 import합니다.
 
 ```tsx
-import Inspecta from "@cp949/inspecta-react";
-import "@cp949/inspecta-react/index.css";
+import Inspecta from '@cp949/inspecta-react';
+import '@cp949/inspecta-react/index.css';
 
 export function App() {
-  return <Inspecta value={{ name: "Kim", count: 1n }} />;
+  return <Inspecta value={{ name: 'Kim', count: 1n }} />;
 }
 ```
 
@@ -45,7 +45,7 @@ pnpm --filter web dev
 `Inspecta`는 `value`를 source of truth로 사용하는 controlled 컴포넌트입니다. 원본을 직접 변경하지 않고 immutable replacement를 생성합니다. 소비자는 `event.nextRoot`를 새 `value`로 반영해야 합니다.
 
 ```tsx
-const [value, setValue] = useState({ title: "draft" });
+const [value, setValue] = useState({ title: 'draft' });
 
 <Inspecta value={value} onChange={(event) => setValue(event.nextRoot)} />;
 ```

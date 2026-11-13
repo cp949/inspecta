@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { createDemoSamples } from "./demoCatalog";
+import { describe, expect, it } from 'vitest';
+import { createDemoSamples } from './demoCatalog';
 
-describe("demo catalog", () => {
-  it("creates a sample containing non-JSON and reference values", () => {
+describe('demo catalog', () => {
+  it('creates a sample containing non-JSON and reference values', () => {
     const sample = createDemoSamples();
 
     expect(sample.map).toBeInstanceOf(Map);

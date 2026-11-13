@@ -1,7 +1,7 @@
-import type { ChangeTransactionState } from "../changeTransactions/useChangeTransaction.js";
-import { sameDocumentPathSegmentIdentity } from "../valueAdapters/documentPath.js";
-import type { DocumentPath } from "../valueAdapters/types.js";
-import { createLayoutSource, createLogicalIndex } from "./logicalIndex.js";
+import type { ChangeTransactionState } from '../changeTransactions/useChangeTransaction.js';
+import { sameDocumentPathSegmentIdentity } from '../valueAdapters/documentPath.js';
+import type { DocumentPath } from '../valueAdapters/types.js';
+import { createLayoutSource, createLogicalIndex } from './logicalIndex.js';
 import {
   arrayGroupId,
   availableSteps,
@@ -22,7 +22,7 @@ import {
   sameNumbers,
   sameProjectionFrame,
   spendStep,
-} from "./rowMath.js";
+} from './rowMath.js';
 import type {
   FocusRequest,
   ItemId,
@@ -35,23 +35,23 @@ import type {
   VirtualLayoutPlan,
   VisibleTreeProjection,
   WorkBudget,
-} from "./types.js";
+} from './types.js';
 
 export { hasSameVisibleTreeLogicalShape };
 
 interface SeekResult {
-  readonly status: "complete" | "pending";
+  readonly status: 'complete' | 'pending';
   readonly index?: number;
 }
 
 type PlannedResolution =
-  | { readonly status: "complete"; readonly plan: VirtualLayoutPlan }
-  | { readonly status: "terminal" }
-  | { readonly status: "pending" };
+  | { readonly status: 'complete'; readonly plan: VirtualLayoutPlan }
+  | { readonly status: 'terminal' }
+  | { readonly status: 'pending' };
 
 type PinResolution =
-  | { readonly status: "complete"; readonly indices: readonly number[] }
-  | { readonly status: "pending" };
+  | { readonly status: 'complete'; readonly indices: readonly number[] }
+  | { readonly status: 'pending' };
 
 export function createVisibleTreeProjection(
   initialInputs: ProjectionInputs,
@@ -72,7 +72,7 @@ export function createVisibleTreeProjection(
   let layoutSource = createLayoutSource(logicalIndex);
   let activeId = documentId([]);
   let activeRecoveryCandidates: readonly ItemId[] = Object.freeze([activeId]);
-  let typeAheadBuffer = "";
+  let typeAheadBuffer = '';
   let focusRequest: FocusRequest | null = null;
   let scheduled: ReturnType<typeof setTimeout> | null = null;
   let pendingWork: (() => boolean) | null = null;
@@ -108,14 +108,14 @@ export function createVisibleTreeProjection(
 
   const replaceTransactionPin = (transaction: ChangeTransactionState): void => {
     const next =
-      transaction.status === "idle" || transaction.status === "accepted"
+      transaction.status === 'idle' || transaction.status === 'accepted'
         ? null
         : {
             id: documentId(transaction.path),
             reason:
-              transaction.status === "pending"
-                ? ("transaction" as const)
-                : ("terminal-error" as const),
+              transaction.status === 'pending'
+                ? ('transaction' as const)
+                : ('terminal-error' as const),
           };
     if (
       transactionPin !== null &&
@@ -158,7 +158,7 @@ export function createVisibleTreeProjection(
    */
   const dropShapeDerivedPins = (): void => {
     for (const [key, id] of [...pinnedIds]) {
-      if (id.kind === "document") continue;
+      if (id.kind === 'document') continue;
       pins.delete(key);
       pinnedIds.delete(key);
       projectedRowCache.delete(key);
@@ -172,13 +172,9 @@ export function createVisibleTreeProjection(
     }
   };
 
-  const assembleFrameRows = (
-    layoutRows: readonly ProjectedRow[],
-  ): readonly ProjectedRow[] => {
+  const assembleFrameRows = (layoutRows: readonly ProjectedRow[]): readonly ProjectedRow[] => {
     rememberPinnedRows(layoutRows);
-    const normalRows = layoutRows.map((row) =>
-      row.detached ? { ...row, detached: false } : row,
-    );
+    const normalRows = layoutRows.map((row) => (row.detached ? { ...row, detached: false } : row));
     const detachedRows = [...pins.keys()].flatMap((key) => {
       if (logicalIndex.isIncluded(key)) return [];
       const row = projectedRowCache.get(key);
@@ -215,12 +211,12 @@ export function createVisibleTreeProjection(
     activeRecoveryCandidates = Object.freeze([activeId]);
   };
 
-  const publish = (busy: ProjectionFrame["busy"]): void => {
+  const publish = (busy: ProjectionFrame['busy']): void => {
     const snapshot = layout.read();
     const rows = snapshot.rows.map((layoutRow) => {
       const row = logicalIndex.cached(layoutRow.index);
       if (row === undefined) {
-        throw new Error("layout requested an unresolved row");
+        throw new Error('layout requested an unresolved row');
       }
       return projectLayoutRow(row, layoutRow, activeId);
     });
@@ -241,9 +237,7 @@ export function createVisibleTreeProjection(
     for (const listener of listeners) listener();
   };
 
-  const publishBusy = (
-    busy: Exclude<ProjectionFrame["busy"], false>,
-  ): void => {
+  const publishBusy = (busy: Exclude<ProjectionFrame['busy'], false>): void => {
     const next = Object.freeze({
       ...currentFrame,
       revision,
@@ -262,11 +256,11 @@ export function createVisibleTreeProjection(
     for (const [key, id] of pinnedIds) {
       if (!pins.has(key)) continue;
       const result = logicalIndex.locate(id, budget);
-      if (result.status === "pending") return { status: "pending" };
+      if (result.status === 'pending') return { status: 'pending' };
       if (result.index !== undefined) indices.push(result.index);
     }
     return {
-      status: "complete",
+      status: 'complete',
       indices: Object.freeze([...new Set(indices)]),
     };
   };
@@ -296,44 +290,42 @@ export function createVisibleTreeProjection(
       if (plan.indices.length > 0) logicalIndex.setRetained(plan.indices);
       for (const index of plan.indices) {
         const result = logicalIndex.read(index, budget);
-        if (result.status === "terminal") {
+        if (result.status === 'terminal') {
           transitionTerminalLogicalIndex();
-          return { status: "terminal" };
+          return { status: 'terminal' };
         }
-        if (result.status === "pending") return { status: "pending" };
+        if (result.status === 'pending') return { status: 'pending' };
       }
       const confirmed = createPlan();
       if (sameNumbers(plan.indices, confirmed.indices)) {
-        return { status: "complete", plan: confirmed };
+        return { status: 'complete', plan: confirmed };
       }
     }
     transitionTerminalLogicalIndex();
-    return { status: "terminal" };
+    return { status: 'terminal' };
   };
 
-  const commitLayout = (
-    budget: WorkBudget = createSharedWorkBudget(),
-  ): boolean => {
+  const commitLayout = (budget: WorkBudget = createSharedWorkBudget()): boolean => {
     const pins = resolvePins(budget);
-    if (pins.status === "pending") return false;
+    if (pins.status === 'pending') return false;
     const resolved = resolvePlanned(
       () =>
         layout.plan({
-          type: "batch",
+          type: 'batch',
           operations: [
             {
-              type: "replace-source",
+              type: 'replace-source',
               revision,
               source: layoutSource,
               pinnedIndices: pins.indices,
             },
-            { type: "set-viewport", viewport },
+            { type: 'set-viewport', viewport },
           ],
         }),
       budget,
     );
-    if (resolved.status === "pending") return false;
-    if (resolved.status === "terminal") return commitLayout(budget);
+    if (resolved.status === 'pending') return false;
+    if (resolved.status === 'terminal') return commitLayout(budget);
     layout.replaceSource(revision, layoutSource, pins.indices);
     layout.setViewport(viewport);
     logicalIndex.setRetained(layout.read().rows.map(({ index }) => index));
@@ -344,7 +336,7 @@ export function createVisibleTreeProjection(
   const initialize = (): void => {
     if (commitLayout()) return;
     pendingWork = commitLayout;
-    publishBusy("indexing");
+    publishBusy('indexing');
   };
 
   /**
@@ -380,10 +372,7 @@ export function createVisibleTreeProjection(
     }, 0);
   };
 
-  const startWork = (
-    work: () => boolean,
-    busy: Exclude<ProjectionFrame["busy"], false>,
-  ): void => {
+  const startWork = (work: () => boolean, busy: Exclude<ProjectionFrame['busy'], false>): void => {
     cancelScheduled();
     if (work()) return;
     publishBusy(busy);
@@ -402,13 +391,13 @@ export function createVisibleTreeProjection(
     while (true) {
       const target = Math.max(0, logicalIndex.rowCount - 1);
       const result = logicalIndex.read(target, budget);
-      if (result.status === "pending") return { status: "pending" };
-      if (result.status === "terminal") {
+      if (result.status === 'pending') return { status: 'pending' };
+      if (result.status === 'terminal') {
         transitionTerminalLogicalIndex();
-        return { status: "complete" };
+        return { status: 'complete' };
       }
       if (target === logicalIndex.rowCount - 1) {
-        return { status: "complete", index: target };
+        return { status: 'complete', index: target };
       }
     }
   };
@@ -422,8 +411,8 @@ export function createVisibleTreeProjection(
     let row = logicalIndex.cached(index);
     if (row === undefined) {
       const resolved = logicalIndex.read(index, budget);
-      if (resolved.status === "pending") return false;
-      if (resolved.status === "terminal") {
+      if (resolved.status === 'pending') return false;
+      if (resolved.status === 'terminal') {
         transitionTerminalLogicalIndex();
         return commitLayout(budget);
       }
@@ -435,41 +424,39 @@ export function createVisibleTreeProjection(
     let includedPins: readonly number[] = Object.freeze([]);
     if (!alreadyIncluded) {
       const pins = resolvePins(budget);
-      if (pins.status === "pending") return false;
+      if (pins.status === 'pending') return false;
       includedPins = Object.freeze([...new Set([...pins.indices, index])]);
       const included = resolvePlanned(
         () =>
           layout.plan({
-            type: "replace-source",
+            type: 'replace-source',
             revision,
             source: layoutSource,
             pinnedIndices: includedPins,
           }),
         budget,
       );
-      if (included.status === "pending") return false;
-      if (included.status === "terminal") return commitLayout(budget);
+      if (included.status === 'pending') return false;
+      if (included.status === 'terminal') return commitLayout(budget);
     }
     rememberActiveRow(row);
     if (!alreadyIncluded) {
       // offscreen target은 focus request 없는 포함 frame을 먼저 publish한다.
       // 그 뒤에만 actual scroll effect를 적용해 include → scroll 순서를 보장한다.
       layout.replaceSource(revision, layoutSource, includedPins);
-      logicalIndex.setRetained(
-        layout.read().rows.map(({ index: rowIndex }) => rowIndex),
-      );
+      logicalIndex.setRetained(layout.read().rows.map(({ index: rowIndex }) => rowIndex));
       publish(false);
     }
     const resolved = resolvePlanned(
       () =>
         layout.plan({
-          type: "scroll-to-index",
+          type: 'scroll-to-index',
           index,
         }),
       budget,
     );
-    if (resolved.status === "pending") return false;
-    if (resolved.status === "terminal") return commitLayout(budget);
+    if (resolved.status === 'pending') return false;
+    if (resolved.status === 'terminal') return commitLayout(budget);
     layout.scrollToIndex(index);
     viewport = {
       ...viewport,
@@ -480,12 +467,10 @@ export function createVisibleTreeProjection(
         generation: focusGeneration,
         id: row.id,
         activate,
-        target: "row",
+        target: 'row',
       });
     }
-    logicalIndex.setRetained(
-      layout.read().rows.map(({ index: rowIndex }) => rowIndex),
-    );
+    logicalIndex.setRetained(layout.read().rows.map(({ index: rowIndex }) => rowIndex));
     publish(false);
     return true;
   };
@@ -499,21 +484,16 @@ export function createVisibleTreeProjection(
         changed = true;
       }
       const segment = path[index];
-      if (segment?.kind !== "index") continue;
+      if (segment?.kind !== 'index') continue;
       const owner = inputs.snapshot.resolvePath(path.slice(0, index));
       const groupSize = normalizeGroupSize(inputs.appearance.groupArraysAfterLength);
-      if (
-        owner?.compiledAdapter?.builtIn?.collection !== "array" ||
-        groupSize === 0
-      ) {
+      if (owner?.compiledAdapter?.builtIn?.collection !== 'array' || groupSize === 0) {
         continue;
       }
       const access = inputs.snapshot.childAccess?.(owner, {
         sortKeys: inputs.appearance.sortKeys === true,
       });
-      const children = access === undefined
-        ? inputs.snapshot.children(owner)
-        : drainAccess(access);
+      const children = access === undefined ? inputs.snapshot.children(owner) : drainAccess(access);
       const ordinal = children.findIndex(({ segment: childSegment }) =>
         sameDocumentPathSegmentIdentity(childSegment, segment),
       );
@@ -530,25 +510,20 @@ export function createVisibleTreeProjection(
     return true;
   };
 
-  const sendIntent = (event: Extract<ProjectionEvent, { type: "intent" }>): void => {
+  const sendIntent = (event: Extract<ProjectionEvent, { type: 'intent' }>): void => {
     const { intent } = event;
-    if (intent.type === "reset-type-ahead") {
-      typeAheadBuffer = "";
+    if (intent.type === 'reset-type-ahead') {
+      typeAheadBuffer = '';
       return;
     }
-    if (intent.type === "expand") {
+    if (intent.type === 'expand') {
       if (frameRowsInputGeneration !== inputGeneration) return;
       const cachedIndex = logicalIndex.indexOf(intent.id);
       const knownRow =
-        (cachedIndex === undefined
-          ? undefined
-          : logicalIndex.cached(cachedIndex)) ??
+        (cachedIndex === undefined ? undefined : logicalIndex.cached(cachedIndex)) ??
         currentFrame.rows.find((row) => sameItemId(row.id, intent.id));
       if (knownRow !== undefined) {
-        if (
-          knownRow.expanded === undefined ||
-          knownRow.expanded === intent.expanded
-        ) {
+        if (knownRow.expanded === undefined || knownRow.expanded === intent.expanded) {
           return;
         }
       } else if (pendingWork !== null) {
@@ -562,14 +537,11 @@ export function createVisibleTreeProjection(
           let row = knownRow;
           if (row === undefined) {
             const located = logicalIndex.locate(intent.id, budget);
-            if (located.status === "pending") return false;
+            if (located.status === 'pending') return false;
             if (located.index === undefined) return true;
             row = logicalIndex.cached(located.index);
           }
-          if (
-            row?.expanded === undefined ||
-            row.expanded === intent.expanded
-          ) {
+          if (row?.expanded === undefined || row.expanded === intent.expanded) {
             return true;
           }
           expansion.set(itemIdKey(intent.id), intent.expanded);
@@ -580,62 +552,60 @@ export function createVisibleTreeProjection(
         }
         return commitLayout(budget);
       };
-      startWork(work, "indexing");
+      startWork(work, 'indexing');
       return;
     }
-    if (intent.type === "move") {
+    if (intent.type === 'move') {
       beginNavigation();
-      if (intent.direction === "end") {
+      if (intent.direction === 'end') {
         const work = (): boolean => {
           const budget = createSharedWorkBudget();
-          logicalIndex.setRetained(
-            layout.read().rows.map(({ index }) => index),
-          );
+          logicalIndex.setRetained(layout.read().rows.map(({ index }) => index));
           const result = seekEnd(budget);
-          if (result.status === "pending") return false;
+          if (result.status === 'pending') return false;
           return result.index === undefined
             ? commitLayout(budget)
             : completeMove(result.index, true, false, budget);
         };
-        startWork(work, "seeking");
+        startWork(work, 'seeking');
         return;
       }
       let currentIndex: number | null = null;
       let targetIndex: number | null = null;
-      let rightPhase: "select" | "commit" = "select";
+      let rightPhase: 'select' | 'commit' = 'select';
       const work = (): boolean => {
         const budget = createSharedWorkBudget();
         if (currentIndex === null) {
           const located = logicalIndex.locate(activeId, budget);
-          if (located.status === "pending") return false;
+          if (located.status === 'pending') return false;
           currentIndex = located.index ?? 0;
         }
         const current = logicalIndex.read(currentIndex, budget);
-        if (current.status === "pending") return false;
-        if (current.status === "terminal") {
+        if (current.status === 'pending') return false;
+        if (current.status === 'terminal') {
           transitionTerminalLogicalIndex();
           return commitLayout(budget);
         }
-        if (intent.direction === "right") {
-          if (rightPhase === "commit") return commitLayout(budget);
+        if (intent.direction === 'right') {
+          if (rightPhase === 'commit') return commitLayout(budget);
           if (current.row.expanded === false) {
             expansion.set(itemIdKey(current.row.id), true);
             revision += 1;
             logicalIndex = createLogicalIndex(inputs, expansion);
             layoutSource = createLayoutSource(logicalIndex);
-            rightPhase = "commit";
+            rightPhase = 'commit';
             return commitLayout(budget);
           }
           if (current.row.expanded !== true) return true;
           targetIndex = currentIndex + 1;
           const child = logicalIndex.read(targetIndex, budget);
-          if (child.status === "pending") return false;
-          if (child.status === "terminal") return true;
+          if (child.status === 'pending') return false;
+          if (child.status === 'terminal') return true;
           return sameItemId(child.row.parent ?? child.row.id, current.row.id)
             ? completeMove(targetIndex, true, false, budget)
             : true;
         }
-        if (intent.direction === "left") {
+        if (intent.direction === 'left') {
           if (current.row.expanded === true) {
             expansion.set(itemIdKey(current.row.id), false);
             revision += 1;
@@ -645,32 +615,32 @@ export function createVisibleTreeProjection(
           }
           if (current.row.parent === null) return true;
           const parent = logicalIndex.locate(current.row.parent, budget);
-          if (parent.status === "pending") return false;
+          if (parent.status === 'pending') return false;
           return parent.index === undefined
             ? true
             : completeMove(parent.index, true, false, budget);
         }
         if (targetIndex === null) {
           targetIndex =
-            intent.direction === "home"
+            intent.direction === 'home'
               ? 0
-              : intent.direction === "up"
+              : intent.direction === 'up'
                 ? Math.max(0, currentIndex - 1)
                 : Math.min(logicalIndex.rowCount - 1, currentIndex + 1);
         }
         return completeMove(targetIndex, true, false, budget);
       };
-      startWork(work, "seeking");
+      startWork(work, 'seeking');
       return;
     }
-    if (intent.type === "type-ahead") {
+    if (intent.type === 'type-ahead') {
       typeAheadBuffer += intent.text;
       const text = normalizeForTypeAhead(
         intent.text.length === 1 && isPureRepeat(typeAheadBuffer)
           ? typeAheadBuffer[0]!
           : typeAheadBuffer,
       );
-      if (text === "") return;
+      if (text === '') return;
       beginNavigation();
       let cursor: number | null = null;
       let remaining = 0;
@@ -678,7 +648,7 @@ export function createVisibleTreeProjection(
         const budget = createSharedWorkBudget();
         if (cursor === null) {
           const active = logicalIndex.locate(activeId, budget);
-          if (active.status === "pending") return false;
+          if (active.status === 'pending') return false;
           const count = logicalIndex.rowCount;
           if (count === 0) {
             publish(false);
@@ -693,8 +663,8 @@ export function createVisibleTreeProjection(
           const stepsBefore = availableSteps(budget);
           const result = logicalIndex.read(index, budget);
           if (availableSteps(budget) === stepsBefore) spendStep(budget);
-          if (result.status === "pending") return false;
-          if (result.status === "terminal") {
+          if (result.status === 'pending') return false;
+          if (result.status === 'terminal') {
             transitionTerminalLogicalIndex();
             return commitLayout(budget);
           }
@@ -710,10 +680,10 @@ export function createVisibleTreeProjection(
         }
         return false;
       };
-      startWork(work, "type-ahead");
+      startWork(work, 'type-ahead');
       return;
     }
-    if (intent.type === "focus-path") {
+    if (intent.type === 'focus-path') {
       beginNavigation();
       let path = intent.path;
       let target: ItemId | null = null;
@@ -726,18 +696,15 @@ export function createVisibleTreeProjection(
             target = documentId(path);
           }
           const located = logicalIndex.locate(target, budget);
-          if (located.status === "pending") return false;
+          if (located.status === 'pending') return false;
           if (located.index === undefined) return true;
           const found = logicalIndex.read(located.index, budget);
-          if (found.status === "pending") return false;
-          if (found.status === "terminal") {
+          if (found.status === 'pending') return false;
+          if (found.status === 'terminal') {
             transitionTerminalLogicalIndex();
             return commitLayout(budget);
           }
-          if (
-            found.row.kind === "document" &&
-            found.row.node.presentation.status === "reference"
-          ) {
+          if (found.row.kind === 'document' && found.row.node.presentation.status === 'reference') {
             if (remainingReferences === 0) return true;
             path = found.row.node.presentation.target;
             target = null;
@@ -747,10 +714,10 @@ export function createVisibleTreeProjection(
           return completeMove(located.index, true, intent.activate, budget);
         }
       };
-      startWork(work, "seeking");
+      startWork(work, 'seeking');
       return;
     }
-    if (intent.type === "set-active") {
+    if (intent.type === 'set-active') {
       beginNavigation();
       const index = logicalIndex.indexOf(intent.id);
       const row = index === undefined ? undefined : logicalIndex.cached(index);
@@ -762,7 +729,7 @@ export function createVisibleTreeProjection(
       publish(false);
       return;
     }
-    if (intent.type === "activate" || intent.type === "focus-actions") {
+    if (intent.type === 'activate' || intent.type === 'focus-actions') {
       beginNavigation();
       const index = logicalIndex.indexOf(intent.id);
       if (index === undefined) {
@@ -778,16 +745,14 @@ export function createVisibleTreeProjection(
       focusRequest = Object.freeze({
         generation: focusGeneration,
         id: intent.id,
-        activate: intent.type === "activate",
-        target: intent.type === "focus-actions" ? "actions" : "row",
+        activate: intent.type === 'activate',
+        target: intent.type === 'focus-actions' ? 'actions' : 'row',
       });
       publish(false);
     }
   };
 
-  const sendMeasurement = (
-    event: Extract<ProjectionEvent, { type: "measure" }>,
-  ): void => {
+  const sendMeasurement = (event: Extract<ProjectionEvent, { type: 'measure' }>): void => {
     if (
       frameRowsInputGeneration !== inputGeneration ||
       event.revision !== revision ||
@@ -795,14 +760,10 @@ export function createVisibleTreeProjection(
     ) {
       return;
     }
-    const validRows = event.rows.filter(
-      (row) => Number.isFinite(row.height) && row.height > 0,
-    );
+    const validRows = event.rows.filter((row) => Number.isFinite(row.height) && row.height > 0);
     if (validRows.length === 0) return;
     const indexById = new Map(
-      layout
-        .read()
-        .rows.map((row) => [itemIdKey(row.id), row.index] as const),
+      layout.read().rows.map((row) => [itemIdKey(row.id), row.index] as const),
     );
     const rows = validRows.flatMap((row) => {
       const index = indexById.get(itemIdKey(row.id));
@@ -813,20 +774,20 @@ export function createVisibleTreeProjection(
       const resolved = resolvePlanned(
         () =>
           layout.plan({
-            type: "measure",
+            type: 'measure',
             revision,
             rows,
           }),
         createSharedWorkBudget(),
       );
-      if (resolved.status === "pending") return false;
-      if (resolved.status === "terminal") return commitLayout();
+      if (resolved.status === 'pending') return false;
+      if (resolved.status === 'terminal') return commitLayout();
       layout.measure(revision, rows);
       logicalIndex.setRetained(layout.read().rows.map(({ index }) => index));
       publish(false);
       return true;
     };
-    startWork(work, "indexing");
+    startWork(work, 'indexing');
   };
 
   replaceTransactionPin(inputs.transaction);
@@ -838,7 +799,7 @@ export function createVisibleTreeProjection(
     },
     send(event) {
       switch (event.type) {
-        case "replace-inputs": {
+        case 'replace-inputs': {
           if (event.inputs === declaredInputs) return;
           cancelScheduled();
           const sameSnapshot = event.inputs.snapshot === inputs.snapshot;
@@ -855,8 +816,8 @@ export function createVisibleTreeProjection(
           // 그 채널이 확정한 현재 값을 유지해야 pending/terminal-error pin이 살아남는다.
           const redeclaredTransaction =
             event.inputs.transaction === declaredInputs.transaction ||
-            (event.inputs.transaction.status === "idle" &&
-              declaredInputs.transaction.status === "idle");
+            (event.inputs.transaction.status === 'idle' &&
+              declaredInputs.transaction.status === 'idle');
           const wipesPins = !sameSnapshot || !sameCapability;
           const recoveryCandidates = activeRecoveryCandidates;
           declaredInputs = event.inputs;
@@ -880,7 +841,7 @@ export function createVisibleTreeProjection(
           if (!sameSnapshot) {
             expansion = new Map();
             resetActiveToRoot();
-            typeAheadBuffer = "";
+            typeAheadBuffer = '';
           }
           logicalIndex = createLogicalIndex(inputs, expansion);
           layoutSource = createLayoutSource(logicalIndex);
@@ -894,14 +855,14 @@ export function createVisibleTreeProjection(
             while (candidateIndex < recoveryCandidates.length) {
               const candidate = recoveryCandidates[candidateIndex]!;
               const located = logicalIndex.locate(candidate, budget);
-              if (located.status === "pending") return false;
+              if (located.status === 'pending') return false;
               if (located.index === undefined) {
                 candidateIndex += 1;
                 continue;
               }
               const row = logicalIndex.read(located.index, budget);
-              if (row.status === "pending") return false;
-              if (row.status === "terminal") {
+              if (row.status === 'pending') return false;
+              if (row.status === 'terminal') {
                 transitionTerminalLogicalIndex();
                 return commitLayout(budget);
               }
@@ -915,17 +876,16 @@ export function createVisibleTreeProjection(
             resetActiveToRoot();
             return commitLayout(budget);
           };
-          startWork(recoverActive, "indexing");
+          startWork(recoverActive, 'indexing');
           return;
         }
-        case "viewport": {
+        case 'viewport': {
           const next = {
             scrollTop: normalizePixel(event.scrollTop),
             height: normalizePixel(event.height),
           };
           const sameViewport =
-            next.scrollTop === viewport.scrollTop &&
-            next.height === viewport.height;
+            next.scrollTop === viewport.scrollTop && next.height === viewport.height;
           if (sameViewport && pendingWork !== null) {
             scheduleWork(pendingWork);
             return;
@@ -933,26 +893,26 @@ export function createVisibleTreeProjection(
           if (sameViewport) return;
           viewport = next;
           const work = (): boolean => commitLayout();
-          startWork(work, "indexing");
+          startWork(work, 'indexing');
           return;
         }
-        case "measure":
+        case 'measure':
           sendMeasurement(event);
           return;
-        case "intent":
+        case 'intent':
           sendIntent(event);
           return;
-        case "mounted":
+        case 'mounted':
           return;
-        case "pin": {
+        case 'pin': {
           setPin(event.id, event.reason, event.pinned);
-          startWork(() => commitLayout(), "indexing");
+          startWork(() => commitLayout(), 'indexing');
           return;
         }
-        case "transaction": {
+        case 'transaction': {
           inputs = { ...inputs, transaction: event.transaction };
           replaceTransactionPin(event.transaction);
-          startWork(() => commitLayout(), "indexing");
+          startWork(() => commitLayout(), 'indexing');
           return;
         }
       }
@@ -961,8 +921,7 @@ export function createVisibleTreeProjection(
       // 마지막 unsubscribe는 timer만 해제하므로, 첫 listener가 붙는 시점에 남아 있는
       // 미완료 work를 재개한다. `initialize()`가 schedule 없이 남긴 pendingWork도
       // 같은 경로로 이어진다.
-      const resumed =
-        listeners.size === 0 && scheduled === null ? pendingWork : null;
+      const resumed = listeners.size === 0 && scheduled === null ? pendingWork : null;
       listeners.add(listener);
       if (resumed !== null) scheduleWork(resumed);
       return () => {

@@ -19,7 +19,9 @@ interface NavHandle {
   readonly expandAndFocusPath: (path: unknown) => void;
 }
 
-function createNavRef(handle: NavHandle | null = { expandAndFocusPath: vi.fn() }): RefObject<NavHandle | null> {
+function createNavRef(
+  handle: NavHandle | null = { expandAndFocusPath: vi.fn() },
+): RefObject<NavHandle | null> {
   return { current: handle };
 }
 
@@ -27,9 +29,12 @@ describe('useJsonSearch: query 동기 재계산', () => {
   it('query 변경 시 매치가 동기적으로 갱신된다', () => {
     const value = { alpha: 1, beta: 2 };
     const navRef = createNavRef();
-    const { result, rerender } = renderHook(({ query }) => useJsonSearch(value, undefined, navRef, query), {
-      initialProps: { query: '' },
-    });
+    const { result, rerender } = renderHook(
+      ({ query }) => useJsonSearch(value, undefined, navRef, query),
+      {
+        initialProps: { query: '' },
+      },
+    );
 
     expect(result.current.matches).toEqual([]);
 
@@ -38,7 +43,11 @@ describe('useJsonSearch: query 동기 재계산', () => {
     });
 
     expect(result.current.matches).toEqual([
-      { path: [{ kind: 'property', key: 'alpha', label: 'alpha' }], matchedKey: true, matchedValue: false },
+      {
+        path: [{ kind: 'property', key: 'alpha', label: 'alpha' }],
+        matchedKey: true,
+        matchedValue: false,
+      },
     ]);
   });
 });
@@ -47,9 +56,12 @@ describe('useJsonSearch: query 변경만으로는 이동하지 않음', () => {
   it('매치가 새로 생겨도 next()를 호출하기 전에는 focus/펼침이 발생하지 않는다', () => {
     const value = { alpha: 1 };
     const navRef = createNavRef();
-    const { result, rerender } = renderHook(({ query }) => useJsonSearch(value, undefined, navRef, query), {
-      initialProps: { query: '' },
-    });
+    const { result, rerender } = renderHook(
+      ({ query }) => useJsonSearch(value, undefined, navRef, query),
+      {
+        initialProps: { query: '' },
+      },
+    );
 
     act(() => {
       rerender({ query: 'alpha' });
@@ -127,9 +139,12 @@ describe('useJsonSearch: matches 축소 후 stale index(리뷰 Critical-1 회귀
     // 범위를 벗어나는 상황을 재현한다.
     const value = { a: 'common-x', b: 'common-x', c: 'common-x', d: 'common-y' };
     const navRef = createNavRef();
-    const { result, rerender } = renderHook(({ query }) => useJsonSearch(value, undefined, navRef, query), {
-      initialProps: { query: 'common' },
-    });
+    const { result, rerender } = renderHook(
+      ({ query }) => useJsonSearch(value, undefined, navRef, query),
+      {
+        initialProps: { query: 'common' },
+      },
+    );
 
     expect(result.current.matches).toHaveLength(4);
     // next()는 직전 렌더에서 확정된 currentIndex를 closure로 캡처하므로, 각 호출 사이에
@@ -156,7 +171,9 @@ describe('useJsonSearch: matches 축소 후 stale index(리뷰 Critical-1 회귀
 
     // currentIndex(-1)에서 previous()는 기존 규약대로 마지막 유효 index로 wrap한다.
     expect(result.current.currentIndex).toBe(2);
-    expect(navRef.current!.expandAndFocusPath).toHaveBeenLastCalledWith(result.current.matches[2]!.path);
+    expect(navRef.current!.expandAndFocusPath).toHaveBeenLastCalledWith(
+      result.current.matches[2]!.path,
+    );
   });
 });
 
@@ -169,7 +186,9 @@ describe('useJsonSearch: goTo', () => {
     act(() => result.current.goTo(2));
 
     expect(result.current.currentIndex).toBe(2);
-    expect(navRef.current?.expandAndFocusPath).toHaveBeenCalledWith(result.current.matches[2]!.path);
+    expect(navRef.current?.expandAndFocusPath).toHaveBeenCalledWith(
+      result.current.matches[2]!.path,
+    );
   });
 });
 
@@ -213,20 +232,32 @@ describe('useJsonSearch: fields 옵션 필터링', () => {
   it('fields: ["value"]는 key로만 매치된 항목을 제거한다', () => {
     const value = { needle: 'other', tag: 'needle' };
     const navRef = createNavRef();
-    const { result } = renderHook(() => useJsonSearch(value, undefined, navRef, 'needle', { fields: ['value'] }));
+    const { result } = renderHook(() =>
+      useJsonSearch(value, undefined, navRef, 'needle', { fields: ['value'] }),
+    );
 
     expect(result.current.matches).toEqual([
-      { path: [{ kind: 'property', key: 'tag', label: 'tag' }], matchedKey: false, matchedValue: true },
+      {
+        path: [{ kind: 'property', key: 'tag', label: 'tag' }],
+        matchedKey: false,
+        matchedValue: true,
+      },
     ]);
   });
 
   it('fields: ["key"]는 value로만 매치된 항목을 제거한다', () => {
     const value = { needle: 'other', tag: 'needle' };
     const navRef = createNavRef();
-    const { result } = renderHook(() => useJsonSearch(value, undefined, navRef, 'needle', { fields: ['key'] }));
+    const { result } = renderHook(() =>
+      useJsonSearch(value, undefined, navRef, 'needle', { fields: ['key'] }),
+    );
 
     expect(result.current.matches).toEqual([
-      { path: [{ kind: 'property', key: 'needle', label: 'needle' }], matchedKey: true, matchedValue: false },
+      {
+        path: [{ kind: 'property', key: 'needle', label: 'needle' }],
+        matchedKey: true,
+        matchedValue: false,
+      },
     ]);
   });
 
@@ -263,7 +294,9 @@ describe('useJsonSearch: 검색 전용 snapshot 격리(렌더 snapshot 오염 �
     // 전체 트리를 eager 순회해도(구조상 wrapper.reference를 그 자신의 snapshot 안에서
     // canonical로 잡더라도) 렌더 snapshot의 resolution 캐시는 전혀 건드리지 않아야 한다.
     const navRef = createNavRef();
-    const { result } = renderHook(() => useJsonSearch(value, undefined, navRef, 'no-match-anywhere'));
+    const { result } = renderHook(() =>
+      useJsonSearch(value, undefined, navRef, 'no-match-anywhere'),
+    );
     expect(result.current.matches).toEqual([]);
 
     // 검색과 반대 순서로 펼친다: branch -> nested (target 최초 resolve, canonical 선점) ->
@@ -275,8 +308,12 @@ describe('useJsonSearch: 검색 전용 snapshot 격리(렌더 snapshot 오염 �
     // "Shared Reference"는 나중에 펼친 wrapper.reference 쪽에서만 나타나야 한다 — 검색이
     // 오염시켰다면 반대로 branch.nested.target 쪽이 "Shared Reference"가 됐을 것이다.
     expect(screen.queryAllByText('Shared Reference')).toHaveLength(1);
-    expect(screen.getByRole('treeitem', { name: /^reference Shared Reference/ })).toBeInTheDocument();
-    expect(screen.queryByRole('treeitem', { name: /^target.*Shared Reference/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('treeitem', { name: /^reference Shared Reference/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('treeitem', { name: /^target.*Shared Reference/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('treeitem', { name: /^target Object/ })).toBeInTheDocument();
   });
 });
@@ -391,12 +428,7 @@ describe('useJsonSearch + virtual navigation: 검색 snapshot path 정규화', (
     const value = { wrapper: { dup: target }, branch: { nested: { target } } };
     const viewerRef = createRef<InspectaHandle>();
     const screen = render(
-      <Inspecta
-        ref={viewerRef}
-        value={value}
-        collapsed={1}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta ref={viewerRef} value={value} collapsed={1} virtualization={{ height: 480 }} />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /^branch.*expand/ }));
@@ -440,7 +472,11 @@ describe('useJsonSearch: adapter 진단이 onAdapterDiagnostic으로 보고된�
     // 있는 노드는 value 매칭에서 완전히 제외돼야 한다(implementation 계약, value-search.test.ts와
     // 동일한 기대).
     expect(result.current.matches).toEqual([
-      { path: [{ kind: 'property', key: 'widget', label: 'widget' }], matchedKey: true, matchedValue: false },
+      {
+        path: [{ kind: 'property', key: 'widget', label: 'widget' }],
+        matchedKey: true,
+        matchedValue: false,
+      },
     ]);
 
     // 검색 전용 snapshot은 lazy 렌더와 달리 즉시 전체를 순회하므로, onAdapterDiagnostic이

@@ -277,9 +277,7 @@ describe('가상 트리 interaction state', () => {
     expect(view.getByRole('textbox', { name: /^leaf value/ })).toBeInTheDocument();
 
     act(() => {
-      ref.current?.expandAndFocusPath([
-        { kind: 'property', key: 'owner', label: 'owner' },
-      ]);
+      ref.current?.expandAndFocusPath([{ kind: 'property', key: 'owner', label: 'owner' }]);
     });
     const owner = await view.findByRole('treeitem', { name: /^owner Object/ });
     expect(owner).toHaveFocus();
@@ -372,7 +370,8 @@ describe('가상 트리 interaction state', () => {
   it('실제 rejected→retry→accepted lifecycle은 detached origin을 마지막에 해제한다', async () => {
     const first = deferred<{ status: 'rejected'; message: string }>();
     const second = deferred<{ status: 'accepted' }>();
-    const onChange = vi.fn()
+    const onChange = vi
+      .fn()
       .mockImplementationOnce(() => first.promise)
       .mockImplementationOnce(() => second.promise);
     const view = render(
@@ -423,7 +422,9 @@ describe('가상 트리 interaction state', () => {
       );
       const origin = view.getByRole('treeitem', { name: /^5 Number/ });
       fireEvent.click(view.getByRole('button', { name: /^Delete 5/ }));
-      const viewport = view.container.querySelector<HTMLElement>('[data-inspecta-virtual-viewport]');
+      const viewport = view.container.querySelector<HTMLElement>(
+        '[data-inspecta-virtual-viewport]',
+      );
       if (viewport === null) throw new Error('virtual viewport가 필요하다.');
       viewport.scrollTop = 100_000;
       fireEvent.scroll(viewport);
@@ -504,11 +505,7 @@ describe('가상 트리 interaction state', () => {
   it('외부 snapshot replacement는 열린 virtual draft를 닫는다', () => {
     const onChange = () => undefined;
     const view = render(
-      <Inspecta
-        value={{ a: 1 }}
-        onChange={onChange}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ a: 1 }} onChange={onChange} virtualization={{ height: 480 }} />,
     );
     fireEvent.click(view.getByRole('button', { name: /Edit a value/ }));
     fireEvent.change(view.getByRole('textbox', { name: /a value/ }), {
@@ -516,11 +513,7 @@ describe('가상 트리 interaction state', () => {
     });
 
     view.rerender(
-      <Inspecta
-        value={{ a: 2 }}
-        onChange={onChange}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ a: 2 }} onChange={onChange} virtualization={{ height: 480 }} />,
     );
 
     expect(view.queryByRole('textbox', { name: /a value/ })).not.toBeInTheDocument();
@@ -550,11 +543,7 @@ describe('가상 트리 interaction state', () => {
             snapshot 교체
           </button>
           <Suspense fallback={<span>대기 중</span>}>
-            <Inspecta
-              value={value}
-              onChange={() => undefined}
-              virtualization={{ height: 480 }}
-            />
+            <Inspecta value={value} onChange={() => undefined} virtualization={{ height: 480 }} />
             {blocked ? <Suspender /> : null}
           </Suspense>
         </>

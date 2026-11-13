@@ -136,114 +136,117 @@ export function DocumentValuePresentation({
   );
 }
 
-const DocumentValueEditor = forwardRef<HTMLInputElement | HTMLTextAreaElement, DocumentValueEditorProps>(
-  function DocumentValueEditor(
-    {
-      node,
-      draft,
-      error,
-      pending,
-      currentType,
-      selectedType,
-      multiline,
-      onDraftChange,
-      onSelectedTypeChange,
-      onMultilineChange,
-      onSubmit,
-      onCancel,
-      labels,
-    },
-    ref,
-  ) {
-    const actions = useDocumentActions();
-    const label = node.path.at(-1)?.label ?? 'root';
-    const inputProps = {
-      ref,
-      'aria-label': labels.valueInput(label),
-      value: draft,
-      readOnly: pending,
-      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-        onDraftChange(event.currentTarget.value),
-      onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault();
-              onSubmit();
-              return;
-            }
-            // multiline textarea에서는 일반 Enter가 줄바꿈이어야 하므로 제외한다.
-            if (event.key === 'Enter' && !multiline && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              onSubmit();
-              return;
-            }
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              onCancel();
-            }
-          },
-    };
-    return (
-      <>
-        {currentType === null || selectedType === null ? null : (
-          <label className="document-edit-type">
-            {labels.type}
-            <select
-              aria-label={labels.valueType(label)}
-              value={selectedType}
-              disabled={pending}
-              onChange={(event) => onSelectedTypeChange(event.currentTarget.value as BuiltInScalarType)}
-            >
-              <option value="string">{labels.typeOption('string')}</option>
-              <option value="number">{labels.typeOption('number')}</option>
-              <option value="boolean">{labels.typeOption('boolean')}</option>
-              <option value="null">{labels.typeOption('null')}</option>
-            </select>
-          </label>
-        )}
-        {selectedType === 'string' ? (
-          <button
-            type="button"
-            className="document-edit-multiline-toggle"
-            aria-expanded={multiline}
-            aria-label={labels.multilineEdit}
-            title={labels.multilineEdit}
-            data-inspecta-icon="multiline"
-            onClick={() => onMultilineChange(!multiline)}
-            disabled={pending}
-          >
-            <Lines />
-          </button>
-        ) : null}
-        {multiline ? (
-          <textarea {...inputProps} ref={ref as Ref<HTMLTextAreaElement>} />
-        ) : (
-          <input {...inputProps} ref={ref as Ref<HTMLInputElement>} />
-        )}
-        <button
-          type="button"
-          className="document-edit-apply"
-          aria-label={pending ? labels.saving : labels.apply}
-          title={pending ? labels.saving : labels.apply}
-          data-inspecta-icon="apply"
-          onClick={onSubmit}
-          disabled={actions.mutationPending}
-        >
-          {pending ? <Pending /> : <CheckCircle />}
-        </button>
-        <button
-          type="button"
-          className="document-edit-cancel"
-          aria-label={labels.cancelEdit}
-          title={labels.cancelEdit}
-          data-inspecta-icon="cancel"
-          onClick={onCancel}
-        >
-          <Close />
-        </button>
-        {error === null ? null : <span role="alert">{resolveMessage(error, labels)}</span>}
-      </>
-    );
+const DocumentValueEditor = forwardRef<
+  HTMLInputElement | HTMLTextAreaElement,
+  DocumentValueEditorProps
+>(function DocumentValueEditor(
+  {
+    node,
+    draft,
+    error,
+    pending,
+    currentType,
+    selectedType,
+    multiline,
+    onDraftChange,
+    onSelectedTypeChange,
+    onMultilineChange,
+    onSubmit,
+    onCancel,
+    labels,
   },
-);
+  ref,
+) {
+  const actions = useDocumentActions();
+  const label = node.path.at(-1)?.label ?? 'root';
+  const inputProps = {
+    ref,
+    'aria-label': labels.valueInput(label),
+    value: draft,
+    readOnly: pending,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onDraftChange(event.currentTarget.value),
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        onSubmit();
+        return;
+      }
+      // multiline textarea에서는 일반 Enter가 줄바꿈이어야 하므로 제외한다.
+      if (event.key === 'Enter' && !multiline && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        onSubmit();
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCancel();
+      }
+    },
+  };
+  return (
+    <>
+      {currentType === null || selectedType === null ? null : (
+        <label className="document-edit-type">
+          {labels.type}
+          <select
+            aria-label={labels.valueType(label)}
+            value={selectedType}
+            disabled={pending}
+            onChange={(event) =>
+              onSelectedTypeChange(event.currentTarget.value as BuiltInScalarType)
+            }
+          >
+            <option value="string">{labels.typeOption('string')}</option>
+            <option value="number">{labels.typeOption('number')}</option>
+            <option value="boolean">{labels.typeOption('boolean')}</option>
+            <option value="null">{labels.typeOption('null')}</option>
+          </select>
+        </label>
+      )}
+      {selectedType === 'string' ? (
+        <button
+          type="button"
+          className="document-edit-multiline-toggle"
+          aria-expanded={multiline}
+          aria-label={labels.multilineEdit}
+          title={labels.multilineEdit}
+          data-inspecta-icon="multiline"
+          onClick={() => onMultilineChange(!multiline)}
+          disabled={pending}
+        >
+          <Lines />
+        </button>
+      ) : null}
+      {multiline ? (
+        <textarea {...inputProps} ref={ref as Ref<HTMLTextAreaElement>} />
+      ) : (
+        <input {...inputProps} ref={ref as Ref<HTMLInputElement>} />
+      )}
+      <button
+        type="button"
+        className="document-edit-apply"
+        aria-label={pending ? labels.saving : labels.apply}
+        title={pending ? labels.saving : labels.apply}
+        data-inspecta-icon="apply"
+        onClick={onSubmit}
+        disabled={actions.mutationPending}
+      >
+        {pending ? <Pending /> : <CheckCircle />}
+      </button>
+      <button
+        type="button"
+        className="document-edit-cancel"
+        aria-label={labels.cancelEdit}
+        title={labels.cancelEdit}
+        data-inspecta-icon="cancel"
+        onClick={onCancel}
+      >
+        <Close />
+      </button>
+      {error === null ? null : <span role="alert">{resolveMessage(error, labels)}</span>}
+    </>
+  );
+});
 
 export default DocumentValueEditor;

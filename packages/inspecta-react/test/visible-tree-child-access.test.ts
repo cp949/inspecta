@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { valueAdapter } from '../src/valueAdapters/builder.js';
 import { createValueSnapshot } from '../src/valueAdapters/snapshot.js';
 import type { ChildAccess } from '../src/visibleTree/types.js';
-import {
-  createIndexedChildFixture,
-  readRootAccess,
-} from './support/virtualization.js';
+import { createIndexedChildFixture, readRootAccess } from './support/virtualization.js';
 
 /**
  * 실제 `ChildAccess`를 mock하지 않고 그대로 감싸 요청된 half-open
@@ -51,8 +48,7 @@ describe('visible tree child access', () => {
 
       expect(access.performanceGrade).toBe('bounded-random');
       expect(
-        access.request({ type: 'range', start: 40, count: 8 }, { maxSteps: 16 })
-          .children,
+        access.request({ type: 'range', start: 40, count: 8 }, { maxSteps: 16 }).children,
       ).toHaveLength(8);
       expect(fixture.readCount()).toBe(8);
     } finally {
@@ -61,14 +57,20 @@ describe('visible tree child access', () => {
   });
 
   it.each([
-    ["plain-object", { a: 1 }],
-    ["sparse-array", Object.assign(new Array(100), { 99: true })],
+    ['plain-object', { a: 1 }],
+    ['sparse-array', Object.assign(new Array(100), { 99: true })],
   ])('%s는 eager-fallback을 정직하게 보고한다', (_label, value) => {
     expect(readRootAccess(value).performanceGrade).toBe('eager-fallback');
   });
 
   it('Map/Set cursor는 budget별로 이어지고 cancel 뒤에는 재개하지 않는다', () => {
-    const mapSnapshot = createValueSnapshot(new Map([['a', 1], ['b', 2], ['c', 3]]));
+    const mapSnapshot = createValueSnapshot(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+        ['c', 3],
+      ]),
+    );
     const map = mapSnapshot.resolve(mapSnapshot.rootValue, [], null);
     const mapAccess = mapSnapshot.childAccess(map, { sortKeys: false });
     const first = mapAccess.request({ type: 'range', start: 0, count: 3 }, { maxSteps: 1 });
@@ -116,10 +118,12 @@ describe('visible tree child access', () => {
 
     expect(arrayBufferAccess.performanceGrade).toBe('bounded-random');
     expect(
-      arrayBufferAccess.request(
-        { type: 'locate', segment: { kind: 'index', index: 2, label: '2' } },
-        { maxSteps: 1 },
-      ).children.map((child) => child.node.value),
+      arrayBufferAccess
+        .request(
+          { type: 'locate', segment: { kind: 'index', index: 2, label: '2' } },
+          { maxSteps: 1 },
+        )
+        .children.map((child) => child.node.value),
     ).toEqual([30]);
 
     const viewSnapshot = createValueSnapshot(new DataView(buffer));
@@ -138,8 +142,9 @@ describe('visible tree child access', () => {
     );
 
     const iterable = valueAdapter('iterable')
-      .when((value): value is { readonly values: readonly number[] } =>
-        value !== null && typeof value === 'object' && 'values' in value,
+      .when(
+        (value): value is { readonly values: readonly number[] } =>
+          value !== null && typeof value === 'object' && 'values' in value,
       )
       .collection(
         () => ({ kind: 'iterable', typeLabel: 'Iterable', summary: 'iterable' }),
@@ -167,9 +172,7 @@ describe('visible tree child access', () => {
       );
 
       expect(result.children).toHaveLength(64);
-      expect(counting.snapshot()).toEqual(
-        Array.from({ length: 64 }, (_, index) => index),
-      );
+      expect(counting.snapshot()).toEqual(Array.from({ length: 64 }, (_, index) => index));
       expect(fixture.readCount()).toBeLessThanOrEqual(64);
     } finally {
       fixture.restore();
@@ -200,9 +203,7 @@ describe('visible tree child access', () => {
         { maxSteps: 64 },
       );
       expect(rereadResult.children).toHaveLength(64);
-      expect(counting.snapshot()).toEqual(
-        Array.from({ length: 64 }, (_, index) => index + 1),
-      );
+      expect(counting.snapshot()).toEqual(Array.from({ length: 64 }, (_, index) => index + 1));
     } finally {
       fixture.restore();
     }

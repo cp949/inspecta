@@ -185,7 +185,9 @@ type TransactionKind = 'replace' | 'insert' | 'remove';
 type TerminalTransactionStatus = 'rejected' | 'failed';
 
 /** 상태 union을 화면에 표시할 terminal 상태로 좁힌다. */
-export function toTerminalTransactionStatus(status: ChangeTransactionState['status']): TerminalTransactionStatus {
+export function toTerminalTransactionStatus(
+  status: ChangeTransactionState['status'],
+): TerminalTransactionStatus {
   return status === 'failed' ? 'failed' : 'rejected';
 }
 
@@ -199,7 +201,15 @@ interface TransactionErrorProps {
   readonly labels: ReturnType<typeof resolveLabels>;
 }
 
-function TransactionError({ theme, kind, status, message, dismissLabel, onDismiss, labels }: TransactionErrorProps) {
+function TransactionError({
+  theme,
+  kind,
+  status,
+  message,
+  dismissLabel,
+  onDismiss,
+  labels,
+}: TransactionErrorProps) {
   return (
     <span
       className="document-transaction-error"
@@ -207,7 +217,8 @@ function TransactionError({ theme, kind, status, message, dismissLabel, onDismis
       {...Theme(theme, 'transaction-error')}
     >
       <span {...Theme(theme, 'transaction-error-label')}>
-        {labels.transactionError(kind, status)}: {message === undefined ? '' : resolveMessage(message, labels)}
+        {labels.transactionError(kind, status)}:{' '}
+        {message === undefined ? '' : resolveMessage(message, labels)}
       </span>
       <button
         type="button"
@@ -227,7 +238,8 @@ function typeLabelFor(
   semantic: SemanticPresentation,
   labels: ReturnType<typeof resolveLabels>,
 ): string {
-  const isBuiltIn = node.isBuiltIn === true || node.compiledAdapter?.id.startsWith('inspecta.') === true;
+  const isBuiltIn =
+    node.isBuiltIn === true || node.compiledAdapter?.id.startsWith('inspecta.') === true;
   if (!isBuiltIn) return semantic.typeLabel;
   return labels.typeLabels[builtInTypeLabelKey(semantic.kind)] ?? semantic.typeLabel;
 }
@@ -670,151 +682,153 @@ function DocumentSemanticRow({
   return (
     <>
       <div className="document-node-row" data-inspecta-row>
-      <span className="document-node-disclosure" data-inspecta-area="disclosure">
-        {currentKind === 'collection' ? (
-          <button
-            type="button"
-            className="document-node-toggle inspecta-hit-area"
-            tabIndex={-1}
-            aria-label={expanded ? labels.collapse(accessibleName) : labels.expand(accessibleName)}
-            onClick={toggle}
-          >
-            {expanded ? (
-              <ExpandedIcon theme={appearance.theme} iconStyle={appearance.iconStyle} />
-            ) : (
-              <CollapsedIcon theme={appearance.theme} iconStyle={appearance.iconStyle} />
-            )}
-          </button>
-        ) : null}
-      </span>
-      <span className="document-node-label-area" data-inspecta-area="label">
-        {displayLabel ? (
-          <span className="document-node-label" {...Theme(appearance.theme, 'object-name')}>
-            {displayLabel}
-            <span {...Theme(appearance.theme, 'colon')}>:</span>
-          </span>
-        ) : null}
-      </span>
-      <span className="document-node-value-area" data-inspecta-area="value">
-        {isReference(node) ? (
-          <button
-            type="button"
-            className="document-reference"
-            tabIndex={-1}
-            onClick={() => navigateReference(node.presentation.target)}
-          >
-            {node.presentation.summary}
-          </button>
-        ) : currentKind === 'collection' ? (
-          <span className="document-collection-summary">
-            {appearance.displayDataTypes === false ? null : (
-              <span className="data-type-label" {...Theme(appearance.theme, 'data-type-label')}>
-                {typeLabelFor(node, semantic!, labels)}
-              </span>
-            )}
-            <span>{delimiters?.[0] ?? '{'} </span>
-            {renderer === undefined ? (
-              appearance.displayObjectSize === false ? null : (
-                <span className="object-size">{collectionSizeSummary}</span>
-              )
-            ) : (
-              customValue
-            )}
-            {!expanded || showExpandedCloseInline ? (
-              <span className="document-collection-close-inline"> {delimiters?.[1] ?? '}'}</span>
-            ) : null}
-          </span>
-        ) : editMode ? null : (
-          <DocumentValuePresentation
-            presentation={semantic!}
-            typeLabel={typeLabelFor(node, semantic!, labels)}
-            theme={appearance.theme}
-            displayDataTypes={appearance.displayDataTypes ?? true}
-            collapseStringsAfterLength={appearance.collapseStringsAfterLength}
-            hasValueSlot={renderer !== undefined}
-            valueSlot={customValue}
-            onSelect={actions.canSelect ? () => actions.select(node) : undefined}
-          />
-        )}
-      </span>
-      <span className="document-node-metadata" data-inspecta-area="metadata" />
-      <span
-        className="document-node-actions"
-        data-inspecta-area="actions"
-        ref={actionsRef}
-        onKeyDown={handleActionsKeyDown}
-      >
-        {actions.copy === false ? null : (
-          <CopyToClipboard
-            label={actionLabel}
-            theme={appearance.theme}
-            defaultFormat={actions.copy.defaultFormat ?? 'strict-json'}
-            allowAlternateFormat={actions.copy.allowAlternateFormat ?? false}
-            tabIndex={-1}
-            requestCopy={(format) => {
-              const result = copyValue(snapshot, node.path, format, {
-                includeExpandedDetails:
-                  actions.copy === false ? false : actions.copy.includeExpandedDetails,
-              });
-              actions.flushDiagnostics();
-              return result;
-            }}
-            onCopy={actions.copy.onCopy}
-            labels={labels}
-          />
-        )}
-        {editable && !editMode ? (
-          <button
-            type="button"
-            className="inspecta-action-button inspecta-hit-area"
-            tabIndex={-1}
-            aria-label={labels.edit(actionLabel)}
-            data-inspecta-icon="edit"
-            onClick={beginEdit}
-            disabled={actions.mutationPending}
-          >
-            <Edit />
-          </button>
-        ) : null}
-        {removable ? (
-          <button
-            type="button"
-            className="inspecta-action-button inspecta-hit-area"
-            tabIndex={-1}
-            aria-label={labels.delete(actionLabel)}
-            data-inspecta-icon="remove"
-            onClick={remove}
-            disabled={actions.mutationPending}
-          >
-            <RemoveCircle />
-          </button>
-        ) : null}
-        {insertable ? (
-          <button
-            type="button"
-            className="inspecta-action-button inspecta-hit-area"
-            tabIndex={-1}
-            aria-label={labels.addItem(actionLabel)}
-            data-inspecta-icon="add"
-            onClick={insert}
-            disabled={actions.mutationPending}
-          >
-            <Add />
-          </button>
-        ) : null}
-        {actions.canSelect ? (
-          <button
-            type="button"
-            className="inspecta-action-button inspecta-hit-area"
-            tabIndex={-1}
-            aria-label={labels.select(actionLabel)}
-            data-inspecta-icon="select"
-            onClick={() => actions.select(node)}
-          >
-            <Select />
-          </button>
-        ) : null}
-      </span>
+        <span className="document-node-disclosure" data-inspecta-area="disclosure">
+          {currentKind === 'collection' ? (
+            <button
+              type="button"
+              className="document-node-toggle inspecta-hit-area"
+              tabIndex={-1}
+              aria-label={
+                expanded ? labels.collapse(accessibleName) : labels.expand(accessibleName)
+              }
+              onClick={toggle}
+            >
+              {expanded ? (
+                <ExpandedIcon theme={appearance.theme} iconStyle={appearance.iconStyle} />
+              ) : (
+                <CollapsedIcon theme={appearance.theme} iconStyle={appearance.iconStyle} />
+              )}
+            </button>
+          ) : null}
+        </span>
+        <span className="document-node-label-area" data-inspecta-area="label">
+          {displayLabel ? (
+            <span className="document-node-label" {...Theme(appearance.theme, 'object-name')}>
+              {displayLabel}
+              <span {...Theme(appearance.theme, 'colon')}>:</span>
+            </span>
+          ) : null}
+        </span>
+        <span className="document-node-value-area" data-inspecta-area="value">
+          {isReference(node) ? (
+            <button
+              type="button"
+              className="document-reference"
+              tabIndex={-1}
+              onClick={() => navigateReference(node.presentation.target)}
+            >
+              {node.presentation.summary}
+            </button>
+          ) : currentKind === 'collection' ? (
+            <span className="document-collection-summary">
+              {appearance.displayDataTypes === false ? null : (
+                <span className="data-type-label" {...Theme(appearance.theme, 'data-type-label')}>
+                  {typeLabelFor(node, semantic!, labels)}
+                </span>
+              )}
+              <span>{delimiters?.[0] ?? '{'} </span>
+              {renderer === undefined ? (
+                appearance.displayObjectSize === false ? null : (
+                  <span className="object-size">{collectionSizeSummary}</span>
+                )
+              ) : (
+                customValue
+              )}
+              {!expanded || showExpandedCloseInline ? (
+                <span className="document-collection-close-inline"> {delimiters?.[1] ?? '}'}</span>
+              ) : null}
+            </span>
+          ) : editMode ? null : (
+            <DocumentValuePresentation
+              presentation={semantic!}
+              typeLabel={typeLabelFor(node, semantic!, labels)}
+              theme={appearance.theme}
+              displayDataTypes={appearance.displayDataTypes ?? true}
+              collapseStringsAfterLength={appearance.collapseStringsAfterLength}
+              hasValueSlot={renderer !== undefined}
+              valueSlot={customValue}
+              onSelect={actions.canSelect ? () => actions.select(node) : undefined}
+            />
+          )}
+        </span>
+        <span className="document-node-metadata" data-inspecta-area="metadata" />
+        <span
+          className="document-node-actions"
+          data-inspecta-area="actions"
+          ref={actionsRef}
+          onKeyDown={handleActionsKeyDown}
+        >
+          {actions.copy === false ? null : (
+            <CopyToClipboard
+              label={actionLabel}
+              theme={appearance.theme}
+              defaultFormat={actions.copy.defaultFormat ?? 'strict-json'}
+              allowAlternateFormat={actions.copy.allowAlternateFormat ?? false}
+              tabIndex={-1}
+              requestCopy={(format) => {
+                const result = copyValue(snapshot, node.path, format, {
+                  includeExpandedDetails:
+                    actions.copy === false ? false : actions.copy.includeExpandedDetails,
+                });
+                actions.flushDiagnostics();
+                return result;
+              }}
+              onCopy={actions.copy.onCopy}
+              labels={labels}
+            />
+          )}
+          {editable && !editMode ? (
+            <button
+              type="button"
+              className="inspecta-action-button inspecta-hit-area"
+              tabIndex={-1}
+              aria-label={labels.edit(actionLabel)}
+              data-inspecta-icon="edit"
+              onClick={beginEdit}
+              disabled={actions.mutationPending}
+            >
+              <Edit />
+            </button>
+          ) : null}
+          {removable ? (
+            <button
+              type="button"
+              className="inspecta-action-button inspecta-hit-area"
+              tabIndex={-1}
+              aria-label={labels.delete(actionLabel)}
+              data-inspecta-icon="remove"
+              onClick={remove}
+              disabled={actions.mutationPending}
+            >
+              <RemoveCircle />
+            </button>
+          ) : null}
+          {insertable ? (
+            <button
+              type="button"
+              className="inspecta-action-button inspecta-hit-area"
+              tabIndex={-1}
+              aria-label={labels.addItem(actionLabel)}
+              data-inspecta-icon="add"
+              onClick={insert}
+              disabled={actions.mutationPending}
+            >
+              <Add />
+            </button>
+          ) : null}
+          {actions.canSelect ? (
+            <button
+              type="button"
+              className="inspecta-action-button inspecta-hit-area"
+              tabIndex={-1}
+              aria-label={labels.select(actionLabel)}
+              data-inspecta-icon="select"
+              onClick={() => actions.select(node)}
+            >
+              <Select />
+            </button>
+          ) : null}
+        </span>
       </div>
       {editMode ? (
         <div className="document-edit-sub-row" data-inspecta-area="editor">
@@ -835,7 +849,9 @@ function DocumentSemanticRow({
               onCancel={cancelEdit}
               labels={labels}
             />
-            {formPending ? <TransactionStatus theme={appearance.theme}>{labels.savingEdit}</TransactionStatus> : null}
+            {formPending ? (
+              <TransactionStatus theme={appearance.theme}>{labels.savingEdit}</TransactionStatus>
+            ) : null}
             {formError === null || !formOriginVisible ? null : (
               <TransactionError
                 theme={appearance.theme}
@@ -1045,7 +1061,9 @@ export default function DocumentNode({
     (actions.transaction.status === 'rejected' || actions.transaction.status === 'failed')
       ? actions.transaction.message
       : null;
-  const formErrorStatus = toTerminalTransactionStatus(ownsTransaction ? actions.transaction.status : 'idle');
+  const formErrorStatus = toTerminalTransactionStatus(
+    ownsTransaction ? actions.transaction.status : 'idle',
+  );
   const acceptedFormTransaction =
     ownsTransaction && actions.transaction.status === 'accepted' ? actions.transaction : null;
   const formOriginVisible =
@@ -1317,7 +1335,11 @@ export default function DocumentNode({
   const builtIn = node.compiledAdapter?.builtIn;
   const accessibleName = isReference(node)
     ? [label, node.presentation.summary].filter(Boolean).join(' ')
-    : [label, semantic === undefined ? undefined : typeLabelFor(node, semantic, labels), semantic?.summary]
+    : [
+        label,
+        semantic === undefined ? undefined : typeLabelFor(node, semantic, labels),
+        semantic?.summary,
+      ]
         .filter(Boolean)
         .join(' ');
 
@@ -2176,7 +2198,9 @@ export function ProjectedDocumentRow({
     (actions.transaction.status === 'rejected' || actions.transaction.status === 'failed')
       ? actions.transaction.message
       : null;
-  const formErrorStatus = toTerminalTransactionStatus(ownsTransaction ? actions.transaction.status : 'idle');
+  const formErrorStatus = toTerminalTransactionStatus(
+    ownsTransaction ? actions.transaction.status : 'idle',
+  );
   const editable =
     documentNode !== null && actions.canChange && canEditValue(snapshot, documentNode);
   const removable =
@@ -2393,7 +2417,11 @@ export function ProjectedDocumentRow({
   const displayLabel = getDisplayLabel(node, rootName, isRoot, appearance);
   const accessibleName = isReference(node)
     ? [label, node.presentation.summary].filter(Boolean).join(' ')
-    : [label, semantic === undefined ? undefined : typeLabelFor(node, semantic, labels), semantic?.summary]
+    : [
+        label,
+        semantic === undefined ? undefined : typeLabelFor(node, semantic, labels),
+        semantic?.summary,
+      ]
         .filter(Boolean)
         .join(' ');
   const themed = Theme(appearance.theme, isRoot ? 'jsv-root' : 'objectKeyVal', {

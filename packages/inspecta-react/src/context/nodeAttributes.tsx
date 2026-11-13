@@ -141,20 +141,14 @@ export function NodeAttributesProvider({
   useIsomorphicLayoutEffect(() => {
     api.interactionState.replaceGeneration(snapshotId, adapters, canChange);
   }, [adapters, api.interactionState, canChange, snapshotId]);
-  return (
-    <NodeAttributesContext.Provider value={api}>
-      {children}
-    </NodeAttributesContext.Provider>
-  );
+  return <NodeAttributesContext.Provider value={api}>{children}</NodeAttributesContext.Provider>;
 }
 
 /** 트리 내부 컴포넌트에서 노드 속성 저장소를 읽는다. Provider 밖에서 쓰면 예외를 던진다. */
 export function useNodeAttributes(): NodeAttributesApi {
   const context = useContext(NodeAttributesContext);
   if (!context) {
-    throw new Error(
-      'useNodeAttributes can only be used inside an <Inspecta> tree.',
-    );
+    throw new Error('useNodeAttributes can only be used inside an <Inspecta> tree.');
   }
   return context;
 }
@@ -168,16 +162,8 @@ export function useLogicalInteractionRecord(
 ): LogicalInteractionRecord | undefined {
   const { interactionState: state, interactionGeneration: generation } = useNodeAttributes();
   const read = () =>
-    state.matchesGeneration(
-      generation.snapshotId,
-      generation.adapters,
-      generation.canChange,
-    )
+    state.matchesGeneration(generation.snapshotId, generation.adapters, generation.canChange)
       ? state.read(path)
       : undefined;
-  return useSyncExternalStore(
-    state.subscribe,
-    read,
-    read,
-  );
+  return useSyncExternalStore(state.subscribe, read, read);
 }

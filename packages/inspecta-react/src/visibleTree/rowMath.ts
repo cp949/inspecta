@@ -1,12 +1,8 @@
-import type { InspectaAppearanceProps } from "../types.js";
-import { formatDocumentPathIdentity } from "../valueAdapters/documentPath.js";
-import type {
-  ResolvedChild,
-  ResolvedNode,
-  ValueSnapshot,
-} from "../valueAdapters/internalTypes.js";
-import { orderResolvedChildren } from "../valueAdapters/orderChildren.js";
-import type { DocumentPath } from "../valueAdapters/types.js";
+import type { InspectaAppearanceProps } from '../types.js';
+import { formatDocumentPathIdentity } from '../valueAdapters/documentPath.js';
+import type { ResolvedChild, ResolvedNode, ValueSnapshot } from '../valueAdapters/internalTypes.js';
+import { orderResolvedChildren } from '../valueAdapters/orderChildren.js';
+import type { DocumentPath } from '../valueAdapters/types.js';
 import type {
   ChildAccess,
   ChildAccessResult,
@@ -19,15 +15,15 @@ import type {
   ProjectionFrame,
   ProjectionInputs,
   WorkBudget,
-} from "./types.js";
+} from './types.js';
 
 export const ESTIMATE = 24;
 export const CONTINUATION_STEPS = 256;
 
 const gradeRank = {
-  "bounded-random": 0,
-  "bounded-sequential": 1,
-  "eager-fallback": 2,
+  'bounded-random': 0,
+  'bounded-sequential': 1,
+  'eager-fallback': 2,
 } as const;
 
 interface SharedWorkBudget extends WorkBudget {
@@ -53,16 +49,12 @@ export function createCollectionContext(
   const node = owner.node;
   let access: ChildAccess | null = null;
   let catalog: readonly ResolvedChild[] | null = null;
-  let grade: PerformanceGrade = "eager-fallback";
+  let grade: PerformanceGrade = 'eager-fallback';
   if (snapshot.childAccess === undefined) {
     catalog = snapshot.children(node);
   } else if (appearance.sortKeys === true) {
     access = snapshot.childAccess(node, { sortKeys: true });
-    catalog = orderResolvedChildren(
-      drainAccess(access),
-      true,
-      semanticKind(node),
-    );
+    catalog = orderResolvedChildren(drainAccess(access), true, semanticKind(node));
   } else {
     access = snapshot.childAccess(node, { sortKeys: false });
     grade = access.performanceGrade;
@@ -75,24 +67,20 @@ export function createCollectionContext(
     access,
     catalog,
     count,
-    grade: catalog === null ? grade : "eager-fallback",
+    grade: catalog === null ? grade : 'eager-fallback',
     grouped:
-      node.compiledAdapter?.builtIn?.collection === "array" &&
-      groupSize > 0 &&
-      count > groupSize,
+      node.compiledAdapter?.builtIn?.collection === 'array' && groupSize > 0 && count > groupSize,
     groupSize,
   };
 }
 
-export function* iterateChildren(
-  context: CollectionContext,
-): Generator<ResolvedChild> {
+export function* iterateChildren(context: CollectionContext): Generator<ResolvedChild> {
   if (context.catalog !== null) {
     yield* context.catalog;
     return;
   }
   if (context.access === null) return;
-  if (context.access.performanceGrade !== "bounded-sequential") {
+  if (context.access.performanceGrade !== 'bounded-sequential') {
     for (let index = 0; index < context.count; index += 1) {
       const child = childAt(context, index);
       if (child !== undefined) yield child;
@@ -100,35 +88,29 @@ export function* iterateChildren(
     return;
   }
   let result: ChildAccessResult = context.access.request(
-    { type: "range", start: 0, count: context.count },
+    { type: 'range', start: 0, count: context.count },
     { maxSteps: 1 },
   );
   while (true) {
     yield* result.children;
-    if (result.status === "complete") return;
+    if (result.status === 'complete') return;
     result = result.continuation.continue({ maxSteps: 1 });
   }
 }
 
-export function childAt(
-  context: CollectionContext,
-  index: number,
-): ResolvedChild | undefined {
+export function childAt(context: CollectionContext, index: number): ResolvedChild | undefined {
   if (context.catalog !== null) return context.catalog[index];
   return context.access?.request(
-    { type: "range", start: index, count: 1 },
+    { type: 'range', start: index, count: 1 },
     { maxSteps: Math.max(1, index + 1) },
   ).children[0];
 }
 
 export function drainAccess(access: ChildAccess): readonly ResolvedChild[] {
   const count = exactCount(access);
-  let result = access.request(
-    { type: "range", start: 0, count },
-    { maxSteps: CONTINUATION_STEPS },
-  );
+  let result = access.request({ type: 'range', start: 0, count }, { maxSteps: CONTINUATION_STEPS });
   const children = [...result.children];
-  while (result.status === "pending") {
+  while (result.status === 'pending') {
     result = result.continuation.continue({ maxSteps: CONTINUATION_STEPS });
     children.push(...result.children);
   }
@@ -136,9 +118,7 @@ export function drainAccess(access: ChildAccess): readonly ResolvedChild[] {
 }
 
 export function visibleSlotCount(context: CollectionContext): number {
-  return context.grouped
-    ? Math.ceil(context.count / context.groupSize)
-    : context.count;
+  return context.grouped ? Math.ceil(context.count / context.groupSize) : context.count;
 }
 
 export function createDocumentRow(
@@ -153,7 +133,7 @@ export function createDocumentRow(
   },
 ): ProjectedDocumentRow {
   return Object.freeze({
-    kind: "document",
+    kind: 'document',
     id: documentId(node.path),
     parent: fields.parent,
     depth: fields.depth,
@@ -183,7 +163,7 @@ export function createArrayGroupRow(
   },
 ): ProjectedArrayGroupRow {
   return Object.freeze({
-    kind: "array-group",
+    kind: 'array-group',
     id: fields.id,
     parent: owner.id,
     depth: owner.depth + 1,
@@ -221,9 +201,7 @@ export function projectLayoutRow(
 // 이 복구 정책(가장 가까운 살아있는 조상, 없으면 root)은 interaction/treeInteractionModel.ts의
 // unregister 복구와 의도적으로 동일하다 — 정책을 바꾸면 양쪽 다 바꿀 것
 // (docs/guide/G-STT-active-item-recovery-policy.md 참고, 통합하지 않는 이유 포함).
-export function createActiveRecoveryCandidates(
-  row: ProjectedRow,
-): readonly ItemId[] {
+export function createActiveRecoveryCandidates(row: ProjectedRow): readonly ItemId[] {
   const candidates: ItemId[] = [];
   const seen = new Set<string>();
   const add = (id: ItemId | null): void => {
@@ -235,9 +213,7 @@ export function createActiveRecoveryCandidates(
   };
   add(row.id);
   add(row.parent);
-  const ancestorPath = row.kind === "document"
-    ? row.path.slice(0, -1)
-    : row.ownerPath;
+  const ancestorPath = row.kind === 'document' ? row.path.slice(0, -1) : row.ownerPath;
   for (let length = ancestorPath.length; length >= 0; length -= 1) {
     add(documentId(ancestorPath.slice(0, length)));
   }
@@ -250,25 +226,23 @@ export function collectionExpanded(
   appearance: InspectaAppearanceProps,
   explicit: boolean | undefined,
 ): boolean {
-  if (node.documentKind !== "collection") return false;
+  if (node.documentKind !== 'collection') return false;
   if (explicit !== undefined) return explicit;
   if (appearance.collapsed === true) return false;
-  if (typeof appearance.collapsed === "number" && appearance.collapsed <= depth) {
+  if (typeof appearance.collapsed === 'number' && appearance.collapsed <= depth) {
     return false;
   }
   if (appearance.shouldCollapse !== false && appearance.shouldCollapse !== undefined) {
-    if (node.value === null || typeof node.value !== "object") return true;
+    if (node.value === null || typeof node.value !== 'object') return true;
     try {
-      let type: "array" | "object" =
-        node.compiledAdapter?.builtIn?.collection === "array"
-          ? "array"
-          : "object";
+      let type: 'array' | 'object' =
+        node.compiledAdapter?.builtIn?.collection === 'array' ? 'array' : 'object';
       if (node.compiledAdapter?.builtIn === undefined) {
         try {
-          type = Array.isArray(node.value) ? "array" : "object";
+          type = Array.isArray(node.value) ? 'array' : 'object';
         } catch {
           // Revoked Proxy도 기존 callback의 object fallback을 유지한다.
-          type = "object";
+          type = 'object';
         }
       }
       return (
@@ -279,7 +253,7 @@ export function collectionExpanded(
           namespace: [
             appearance.name === false || appearance.name === null
               ? null
-              : String(appearance.name ?? "root"),
+              : String(appearance.name ?? 'root'),
             ...node.path.map((segment) => segment.label),
           ],
         }) === false
@@ -301,7 +275,7 @@ export function emptyFrame(
     inputGeneration,
     rows: Object.freeze([]),
     totalHeight: 0,
-    extent: "exact",
+    extent: 'exact',
     busy: false,
     performanceGrade,
     focusRequest: null,
@@ -344,10 +318,7 @@ function sameRows(left: readonly ProjectedRow[], right: readonly ProjectedRow[])
   );
 }
 
-function sameFocusRequest(
-  left: FocusRequest | null,
-  right: FocusRequest | null,
-): boolean {
+function sameFocusRequest(left: FocusRequest | null, right: FocusRequest | null): boolean {
   if (left === null || right === null) return left === right;
   return (
     left.generation === right.generation &&
@@ -358,7 +329,7 @@ function sameFocusRequest(
 }
 
 export function weakestGrade(grades: ReadonlySet<PerformanceGrade>): PerformanceGrade {
-  let weakest: PerformanceGrade = "bounded-random";
+  let weakest: PerformanceGrade = 'bounded-random';
   for (const grade of grades) {
     weakest = gradeRank[weakest] >= gradeRank[grade] ? weakest : grade;
   }
@@ -371,11 +342,11 @@ export function exactCount(access: ChildAccess | null): number {
 }
 
 function semanticKind(node: ResolvedNode): string | undefined {
-  return node.presentation.status === "ready" ? node.presentation.kind : undefined;
+  return node.presentation.status === 'ready' ? node.presentation.kind : undefined;
 }
 
 export function normalizeForTypeAhead(value: string): string {
-  return value.normalize("NFKC").toLowerCase();
+  return value.normalize('NFKC').toLowerCase();
 }
 
 export function hasSameVisibleTreeLogicalShape(
@@ -386,8 +357,7 @@ export function hasSameVisibleTreeLogicalShape(
     left.snapshot === right.snapshot &&
     left.appearance.collapsed === right.appearance.collapsed &&
     left.appearance.shouldCollapse === right.appearance.shouldCollapse &&
-    left.appearance.groupArraysAfterLength ===
-      right.appearance.groupArraysAfterLength &&
+    left.appearance.groupArraysAfterLength === right.appearance.groupArraysAfterLength &&
     left.appearance.sortKeys === right.appearance.sortKeys
   );
 }
@@ -418,13 +388,13 @@ export function createSharedWorkBudget(): WorkBudget {
 }
 
 export function availableSteps(budget: WorkBudget): number {
-  return "remainingSteps" in budget
+  return 'remainingSteps' in budget
     ? normalizeSteps((budget as SharedWorkBudget).remainingSteps)
     : normalizeSteps(budget.maxSteps);
 }
 
 export function spendStep(budget: WorkBudget): void {
-  if ("remainingSteps" in budget) {
+  if ('remainingSteps' in budget) {
     (budget as SharedWorkBudget).remainingSteps -= 1;
   }
 }
@@ -435,20 +405,20 @@ export function normalizePixel(value: number): number {
 
 export function rootLabel(appearance: InspectaAppearanceProps): string {
   return appearance.name === false || appearance.name === null
-    ? ""
-    : String(appearance.name ?? "root");
+    ? ''
+    : String(appearance.name ?? 'root');
 }
 
 export function documentId(path: DocumentPath): ItemId {
   return Object.freeze({
-    kind: "document",
+    kind: 'document',
     rawId: `document:${formatDocumentPathIdentity(path)}`,
   });
 }
 
 export function arrayGroupId(owner: ItemId, groupSize: number, ordinal: number): ItemId {
   return Object.freeze({
-    kind: "array-group",
+    kind: 'array-group',
     rawId: `${owner.rawId}#group:${groupSize}:${ordinal}`,
   });
 }
@@ -462,8 +432,5 @@ export function sameItemId(left: ItemId, right: ItemId): boolean {
 }
 
 export function sameNumbers(left: readonly number[], right: readonly number[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  );
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }

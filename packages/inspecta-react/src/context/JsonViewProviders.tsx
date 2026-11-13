@@ -16,7 +16,11 @@ import {
   type ChangeTransactionState,
 } from '../changeTransactions/useChangeTransaction.js';
 import type { CopyConfiguration, InspectaProps, SelectionEvent } from '../types.js';
-import type { ChangeProposal, ResolvedNode, ValueSnapshot } from '../valueAdapters/internalTypes.js';
+import type {
+  ChangeProposal,
+  ResolvedNode,
+  ValueSnapshot,
+} from '../valueAdapters/internalTypes.js';
 import type { ValueAdapter } from '../valueAdapters/types.js';
 import { NodeAttributesProvider } from './nodeAttributes.js';
 
@@ -34,9 +38,7 @@ export interface DocumentActionsApi {
   readonly mutationPending: boolean;
   readonly transaction: ChangeTransactionState;
   readonly acceptedTransactionRef: Readonly<{ current: AcceptedChangeTransaction | undefined }>;
-  readonly subscribeTransaction: (
-    listener: (state: ChangeTransactionState) => void,
-  ) => () => void;
+  readonly subscribeTransaction: (listener: (state: ChangeTransactionState) => void) => () => void;
   readonly canSelect: boolean;
   readonly copy: false | CopyConfiguration;
   readonly defaultValue: InspectaProps['defaultValue'];

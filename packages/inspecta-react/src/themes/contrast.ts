@@ -25,9 +25,10 @@ function parseColor(color: string): RgbColor | null {
     };
   }
 
-  const rgb = /^rgba?\(\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))(?:\s*,\s*(-?(?:\d+\.?\d*|\.\d+)))?\s*\)$/i.exec(
-    color.trim(),
-  );
+  const rgb =
+    /^rgba?\(\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))(?:\s*,\s*(-?(?:\d+\.?\d*|\.\d+)))?\s*\)$/i.exec(
+      color.trim(),
+    );
   if (rgb === null) {
     return null;
   }
@@ -57,9 +58,7 @@ export function withAlpha(color: string, alpha: number): string | null {
 function relativeLuminance(color: RgbColor): number {
   const channel = (value: number) => {
     const normalized = value / 255;
-    return normalized <= 0.03928
-      ? normalized / 12.92
-      : ((normalized + 0.055) / 1.055) ** 2.4;
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue);
 }
@@ -89,7 +88,12 @@ export function contrastRatio(foreground: string, background: string): number {
 export function mixOpaque(foreground: string, background: string, ratio: number): string | null {
   const foregroundColor = parseColor(foreground);
   const backgroundColor = parseColor(background);
-  if (foregroundColor === null || backgroundColor === null || foregroundColor.alpha < 1 || backgroundColor.alpha < 1) {
+  if (
+    foregroundColor === null ||
+    backgroundColor === null ||
+    foregroundColor.alpha < 1 ||
+    backgroundColor.alpha < 1
+  ) {
     return null;
   }
   const clampedRatio = Math.min(1, Math.max(0, ratio));
@@ -105,5 +109,8 @@ export function selectReadableColor(
   fallback: string,
   minimumContrast = NORMAL_TEXT_CONTRAST,
 ): string {
-  return candidates.find((candidate) => contrastRatio(candidate, background) >= minimumContrast) ?? fallback;
+  return (
+    candidates.find((candidate) => contrastRatio(candidate, background) >= minimumContrast) ??
+    fallback
+  );
 }

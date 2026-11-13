@@ -2,17 +2,23 @@
   "name": "@cp949/inspecta-react",
   "version": "1.0.2",
   "description": "Interactive React component for displaying and editing JSON/JS objects.",
-  "author": "cp949",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/cp949/inspecta.git"
-  },
   "homepage": "https://github.com/cp949/inspecta/tree/main/packages/inspecta-react",
   "bugs": {
     "url": "https://github.com/cp949/inspecta/issues"
   },
+  "license": "MIT",
+  "author": "cp949",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cp949/inspecta.git"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -29,12 +35,6 @@
     },
     "./index.css": "./dist/index.css"
   },
-  "files": [
-    "dist"
-  ],
-  "sideEffects": [
-    "*.css"
-  ],
   "publishConfig": {
     "access": "public"
   },
@@ -45,10 +45,6 @@
     "lint": "oxlint -c ../../.oxlintrc.json --deny-warnings",
     "test": "vitest run",
     "test:browser": "playwright test"
-  },
-  "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "dependencies": {
     "react-base16-styling": "^0.10.0",
@@ -71,5 +67,9 @@
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
     "vitest": "^4.1.12"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   }
 }

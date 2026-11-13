@@ -15,11 +15,11 @@ pnpm add @cp949/inspecta-react
 React and react-dom `^18.0.0 || ^19.0.0` are peer dependencies. Import the stylesheet explicitly:
 
 ```tsx
-import Inspecta from "@cp949/inspecta-react";
-import "@cp949/inspecta-react/index.css";
+import Inspecta from '@cp949/inspecta-react';
+import '@cp949/inspecta-react/index.css';
 
 export function App() {
-  return <Inspecta value={{ hello: "world", count: 1n }} />;
+  return <Inspecta value={{ hello: 'world', count: 1n }} />;
 }
 ```
 
@@ -28,7 +28,7 @@ export function App() {
 `Inspecta` never mutates the original value. Editing creates an immutable replacement, which the consumer must publish as the next controlled `value`:
 
 ```tsx
-const [value, setValue] = useState({ user: { name: "Kim" } });
+const [value, setValue] = useState({ user: { name: 'Kim' } });
 
 <Inspecta value={value} onChange={(event) => setValue(event.nextRoot)} />;
 ```
@@ -48,18 +48,16 @@ Use `forClass` for class instances and `when` for values identified by a consume
 ```tsx
 type Point = readonly [number, number];
 
-const pointAdapter = valueAdapter("point")
+const pointAdapter = valueAdapter('point')
   .when(
     (value): value is Point =>
-      Array.isArray(value) &&
-      value.length === 2 &&
-      value.every((item) => typeof item === "number"),
+      Array.isArray(value) && value.length === 2 && value.every((item) => typeof item === 'number'),
   )
   .scalar((point) => ({
-    kind: "point",
-    typeLabel: "Point",
-    summary: "(" + point[0] + ", " + point[1] + ")",
-    tone: "number",
+    kind: 'point',
+    typeLabel: 'Point',
+    summary: '(' + point[0] + ', ' + point[1] + ')',
+    tone: 'number',
   }))
   .build();
 

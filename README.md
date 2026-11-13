@@ -25,14 +25,14 @@ npm install @cp949/inspecta-react
 Import the stylesheet explicitly:
 
 ```tsx
-import Inspecta from "@cp949/inspecta-react";
-import "@cp949/inspecta-react/index.css";
+import Inspecta from '@cp949/inspecta-react';
+import '@cp949/inspecta-react/index.css';
 
 export function App() {
   return (
     <Inspecta
-      value={{ name: "Kim", count: 1n }}
-      copy={{ defaultFormat: "readable", allowAlternateFormat: true }}
+      value={{ name: 'Kim', count: 1n }}
+      copy={{ defaultFormat: 'readable', allowAlternateFormat: true }}
     />
   );
 }
@@ -52,7 +52,7 @@ Open [http://localhost:3000](http://localhost:3000). The demo's `EXAMPLES` tab c
 `Inspecta` is controlled by `value`. It never mutates the original value. Editing produces an immutable replacement, and the consumer must publish `event.nextRoot`:
 
 ```tsx
-const [value, setValue] = useState({ title: "draft" });
+const [value, setValue] = useState({ title: 'draft' });
 
 <Inspecta value={value} onChange={(event) => setValue(event.nextRoot)} />;
 ```

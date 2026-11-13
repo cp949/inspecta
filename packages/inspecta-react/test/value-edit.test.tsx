@@ -222,34 +222,48 @@ describe('typed scalar editor', () => {
       fireEvent.click(screen.getByRole('button', { name: /Edit a value/ }));
       measure(90);
       expect(b()).toHaveStyle({ transform: 'translateY(114px)' });
-      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({ height: '138px' });
+      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+        height: '138px',
+      });
 
       fireEvent.click(screen.getByRole('button', { name: /Multiline edit/ }));
       measure(140);
       expect(b()).toHaveStyle({ transform: 'translateY(164px)' });
-      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({ height: '188px' });
+      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+        height: '188px',
+      });
 
       fireEvent.change(screen.getByRole('combobox', { name: /a type/ }), {
         target: { value: 'number' },
       });
       expect(screen.getByRole('textbox', { name: /a value/ }).tagName).toBe('INPUT');
-      fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), { target: { value: 'bad' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), {
+        target: { value: 'bad' },
+      });
       fireEvent.click(screen.getByRole('button', { name: /Apply edit/ }));
       measure(110);
       expect(b()).toHaveStyle({ transform: 'translateY(134px)' });
-      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({ height: '158px' });
+      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+        height: '158px',
+      });
 
-      fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), { target: { value: '5' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), {
+        target: { value: '5' },
+      });
       fireEvent.click(screen.getByRole('button', { name: /Apply edit/ }));
       expect(screen.getByRole('combobox', { name: /a type/ })).toBeDisabled();
       measure(100);
       expect(b()).toHaveStyle({ transform: 'translateY(124px)' });
-      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({ height: '148px' });
+      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+        height: '148px',
+      });
 
       fireEvent.click(screen.getByRole('button', { name: /Cancel edit/ }));
       measure(24);
       expect(b()).toHaveStyle({ transform: 'translateY(48px)' });
-      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({ height: '72px' });
+      expect(screen.container.querySelector('[data-inspecta-virtual-spacer]')).toHaveStyle({
+        height: '72px',
+      });
     } finally {
       vi.unstubAllGlobals();
     }

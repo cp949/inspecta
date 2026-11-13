@@ -169,7 +169,9 @@ test.describe('action 버튼(편집/삭제/추가/선택)의 pointer/keyboard �
     await expect(copyButton).toBeFocused();
   });
 
-  test('toolbar 안에서 Escape는 owning treeitem으로 실제 DOM focus를 복귀시킨다', async ({ page }) => {
+  test('toolbar 안에서 Escape는 owning treeitem으로 실제 DOM focus를 복귀시킨다', async ({
+    page,
+  }) => {
     await page.goto('/');
     const itemA = page.getByRole('treeitem', { name: /^a Number 1/ });
     await itemA.focus();
@@ -182,7 +184,9 @@ test.describe('action 버튼(편집/삭제/추가/선택)의 pointer/keyboard �
 });
 
 test.describe('tree의 단일 Tab 진입점', () => {
-  test('펼침/접기 toggle 버튼은 기본 Tab 순서에 없다(화살표/Enter로만 조작한다)', async ({ page }) => {
+  test('펼침/접기 toggle 버튼은 기본 Tab 순서에 없다(화살표/Enter로만 조작한다)', async ({
+    page,
+  }) => {
     await page.goto('/');
     // toggle 버튼이 기본 tabIndex(0)를 가지면 트리 내부의 모든 collection마다 별도
     // Tab stop이 생겨 roving-tabIndex의 "단일 진입점" 불변식이 깨진다.
@@ -220,8 +224,12 @@ test.describe(':focus-visible 표시', () => {
     await active.focus();
     const focused = page.locator('[role="treeitem"]:focus');
     await expect(focused).toHaveCount(1);
-    const outlineStyle = await focused.evaluate((element) => getComputedStyle(element).outlineStyle);
-    const outlineWidth = await focused.evaluate((element) => getComputedStyle(element).outlineWidth);
+    const outlineStyle = await focused.evaluate(
+      (element) => getComputedStyle(element).outlineStyle,
+    );
+    const outlineWidth = await focused.evaluate(
+      (element) => getComputedStyle(element).outlineWidth,
+    );
     expect(outlineStyle).not.toBe('none');
     expect(outlineWidth).not.toBe('0px');
   });

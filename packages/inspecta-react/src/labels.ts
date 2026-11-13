@@ -1,4 +1,10 @@
-import type { InspectaLabels, InspectaMessageCode, InspectaUiLabels, ResolvedInspectaLabels, BuiltInTypeLabelKey } from './types.js';
+import type {
+  InspectaLabels,
+  InspectaMessageCode,
+  InspectaUiLabels,
+  ResolvedInspectaLabels,
+  BuiltInTypeLabelKey,
+} from './types.js';
 import { ALL_BUILT_IN_MESSAGES } from './valueAdapters/builtInMessages.js';
 
 export const DEFAULT_LABELS: InspectaUiLabels = {
@@ -38,7 +44,7 @@ export const DEFAULT_LABELS: InspectaUiLabels = {
   index: (range) => `Index ${range}`,
   indexToggle: (range, expanded) => `Index ${range} ${expanded ? 'collapse' : 'expand'}`,
   valueType: (label) => `${label} type`,
-  typeOption: (type) => type === 'null' ? 'null' : type[0]!.toUpperCase() + type.slice(1),
+  typeOption: (type) => (type === 'null' ? 'null' : type[0]!.toUpperCase() + type.slice(1)),
   valueInput: (label) => `${label} value`,
 };
 

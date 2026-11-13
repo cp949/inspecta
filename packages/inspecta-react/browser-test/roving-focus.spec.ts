@@ -66,7 +66,9 @@ test.describe('roving tabIndex 키보드 네비게이션', () => {
     await expect(itemNested).toHaveAttribute('tabindex', '-1');
   });
 
-  test('nested control(복사 버튼)에서 발생한 keydown은 tree 이동으로 처리되지 않는다', async ({ page }) => {
+  test('nested control(복사 버튼)에서 발생한 keydown은 tree 이동으로 처리되지 않는다', async ({
+    page,
+  }) => {
     await page.goto('/');
 
     const copyButton = page.getByRole('button', { name: 'Copy root' });

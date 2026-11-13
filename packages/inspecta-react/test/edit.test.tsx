@@ -54,11 +54,7 @@ describe('공개 편집 event', () => {
   it('virtual row도 편집, 삭제, 추가 action 계약을 유지한다', () => {
     const onEdit = vi.fn();
     const editView = render(
-      <Inspecta
-        value={{ a: 1 }}
-        onChange={onEdit}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={{ a: 1 }} onChange={onEdit} virtualization={{ height: 480 }} />,
     );
     fireEvent.click(editView.getByRole('button', { name: /Edit a value/ }));
     fireEvent.change(editView.getByRole('textbox', { name: /a value/ }), {
@@ -73,11 +69,7 @@ describe('공개 편집 event', () => {
 
     const onRemove = vi.fn();
     const removeView = render(
-      <Inspecta
-        value={[1, 2]}
-        onChange={onRemove}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={[1, 2]} onChange={onRemove} virtualization={{ height: 480 }} />,
     );
     fireEvent.click(removeView.getByRole('button', { name: /Delete 0/ }));
     expect(onRemove).toHaveBeenCalledWith(
@@ -106,62 +98,45 @@ describe('공개 편집 event', () => {
     );
   });
 
-  it.each(['edit', 'add'] as const)(
-    '외부 value 교체는 열린 virtual %s draft를 버린다',
-    (mode) => {
-      const onChange = vi.fn();
-      const screen = render(
-        <Inspecta
-          value={{ a: 1 }}
-          onChange={onChange}
-          virtualization={{ height: 480 }}
-        />,
-      );
+  it.each(['edit', 'add'] as const)('외부 value 교체는 열린 virtual %s draft를 버린다', (mode) => {
+    const onChange = vi.fn();
+    const screen = render(
+      <Inspecta value={{ a: 1 }} onChange={onChange} virtualization={{ height: 480 }} />,
+    );
 
-      if (mode === 'edit') {
-        fireEvent.click(screen.getByRole('button', { name: /Edit a value/ }));
-        fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), {
-          target: { value: '7' },
-        });
-      } else {
-        fireEvent.click(screen.getByRole('button', { name: /Add item to root/ }));
-        fireEvent.change(screen.getByRole('textbox', { name: /New key/ }), {
-          target: { value: 'stale' },
-        });
-      }
+    if (mode === 'edit') {
+      fireEvent.click(screen.getByRole('button', { name: /Edit a value/ }));
+      fireEvent.change(screen.getByRole('textbox', { name: /a value/ }), {
+        target: { value: '7' },
+      });
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: /Add item to root/ }));
+      fireEvent.change(screen.getByRole('textbox', { name: /New key/ }), {
+        target: { value: 'stale' },
+      });
+    }
 
-      screen.rerender(
-        <Inspecta
-          value={{ a: 99 }}
-          onChange={onChange}
-          virtualization={{ height: 480 }}
-        />,
-      );
+    screen.rerender(
+      <Inspecta value={{ a: 99 }} onChange={onChange} virtualization={{ height: 480 }} />,
+    );
 
-      expect(
-        screen.queryByRole('textbox', { name: mode === 'edit' ? /a value/ : /New key/ }),
-      ).not.toBeInTheDocument();
-      expect(onChange).not.toHaveBeenCalled();
-    },
-  );
+    expect(
+      screen.queryByRole('textbox', { name: mode === 'edit' ? /a value/ : /New key/ }),
+    ).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 
   it('onChange가 제거되면 열린 virtual 추가 폼을 버린다', () => {
     const value = { a: 1 };
     const screen = render(
-      <Inspecta
-        value={value}
-        onChange={() => {}}
-        virtualization={{ height: 480 }}
-      />,
+      <Inspecta value={value} onChange={() => {}} virtualization={{ height: 480 }} />,
     );
     fireEvent.click(screen.getByRole('button', { name: /Add item to root/ }));
     fireEvent.change(screen.getByRole('textbox', { name: /New key/ }), {
       target: { value: 'stale' },
     });
 
-    screen.rerender(
-      <Inspecta value={value} virtualization={{ height: 480 }} />,
-    );
+    screen.rerender(<Inspecta value={value} virtualization={{ height: 480 }} />);
 
     expect(screen.queryByRole('textbox', { name: /New key/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Apply add/ })).not.toBeInTheDocument();
@@ -417,7 +392,10 @@ describe('공개 편집 event', () => {
 
       await act(async () => gate.resolve({ status: 'rejected', message: '삭제 거부' }));
 
-      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       const restoredChild = screen.getByRole('treeitem', { name: /^child Number 1/ });
       const alert = screen.getByRole('alert');
       expect(alert).toHaveTextContent('삭제 거부');
@@ -449,7 +427,10 @@ describe('공개 편집 event', () => {
       fireEvent.click(screen.getByRole('button', { name: /^nested.*collapse/ }));
       await act(async () => gate.reject(failure));
 
-      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('treeitem', { name: /^nested/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       expect(screen.getByRole('treeitem', { name: /^list Array/ })).toHaveFocus();
       expect(screen.getByRole('alert')).toHaveTextContent('안전한 배열 저장 오류');
       expect(screen.queryByText('internal array persistence detail')).not.toBeInTheDocument();
@@ -462,7 +443,11 @@ describe('공개 편집 event', () => {
   it('synthetic array group 안의 immediate remove reject는 group과 origin을 다시 펼친다', async () => {
     const gate = deferred<ChangeDecision>();
     const screen = render(
-      <Inspecta value={{ list: [0, 1, 2] }} groupArraysAfterLength={2} onChange={() => gate.promise} />,
+      <Inspecta
+        value={{ list: [0, 1, 2] }}
+        groupArraysAfterLength={2}
+        onChange={() => gate.promise}
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: /Index 0-1 expand/ }));
     const item0 = screen.getByRole('treeitem', { name: /^0 Number 0/ });
@@ -472,7 +457,10 @@ describe('공개 편집 event', () => {
     fireEvent.click(screen.getByRole('button', { name: /Index 0-1 collapse/ }));
     await act(async () => gate.resolve({ status: 'rejected', message: '그룹 삭제 거부' }));
 
-    expect(screen.getByRole('treeitem', { name: /Index 0-1/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('treeitem', { name: /Index 0-1/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByRole('treeitem', { name: /^0 Number 0/ })).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('그룹 삭제 거부');
   });
@@ -775,9 +763,11 @@ describe('공개 편집 event', () => {
         expect(input.closest('[hidden]')).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument();
         expect(
-          Array.from(screen.container.querySelectorAll<HTMLElement>(
-            '[role="tree"] [role="treeitem"][tabindex="0"]',
-          )).filter((item) => item.closest('[hidden]') === null),
+          Array.from(
+            screen.container.querySelectorAll<HTMLElement>(
+              '[role="tree"] [role="treeitem"][tabindex="0"]',
+            ),
+          ).filter((item) => item.closest('[hidden]') === null),
         ).toEqual([nested]);
         expect(consoleError).not.toHaveBeenCalled();
       } finally {
@@ -803,11 +793,15 @@ describe('공개 편집 event', () => {
     expect(child).toBeInTheDocument();
     expect(child.closest('[hidden]')).not.toBeNull();
     expect(screen.getByRole('status').closest('[role="tree"]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel change' }).closest('[role="tree"]')).toBeNull();
     expect(
-      Array.from(screen.container.querySelectorAll<HTMLElement>(
-        '[role="tree"] [role="treeitem"][tabindex="0"]',
-      )).filter((item) => item.closest('[hidden]') === null),
+      screen.getByRole('button', { name: 'Cancel change' }).closest('[role="tree"]'),
+    ).toBeNull();
+    expect(
+      Array.from(
+        screen.container.querySelectorAll<HTMLElement>(
+          '[role="tree"] [role="treeitem"][tabindex="0"]',
+        ),
+      ).filter((item) => item.closest('[hidden]') === null),
     ).toEqual([nested]);
   });
 
@@ -841,9 +835,7 @@ describe('공개 편집 event', () => {
 
   it('숨은 pending object-add도 같은 input DOM을 보존하고 reject 시 ancestry를 다시 연다', async () => {
     const gate = deferred<ChangeDecision>();
-    const screen = render(
-      <Inspecta value={{ nested: { a: 1 } }} onChange={() => gate.promise} />,
-    );
+    const screen = render(<Inspecta value={{ nested: { a: 1 } }} onChange={() => gate.promise} />);
 
     fireEvent.click(screen.getByRole('button', { name: /^Add item to nested/ }));
     const input = screen.getByRole('textbox', { name: 'New key' });
@@ -894,9 +886,9 @@ describe('공개 편집 event', () => {
 
         await act(async () => gate.reject(new Error('persistence failed')));
 
-        expect(screen.getByRole('textbox', { name: mode === 'replace' ? /^a value/ : 'New key' })).toBe(
-          input,
-        );
+        expect(
+          screen.getByRole('textbox', { name: mode === 'replace' ? /^a value/ : 'New key' }),
+        ).toBe(input);
         expect(input).toHaveValue(mode === 'replace' ? '7' : 'added');
         expect(input).not.toHaveAttribute('readonly');
         expect(input).toHaveFocus();
@@ -1054,14 +1046,10 @@ describe('공개 편집 event', () => {
     const value = { a: 1 };
     const firstAdapters = Object.freeze([]);
     const secondAdapters = Object.freeze([]);
-    const screen = render(
-      <Inspecta value={value} adapters={firstAdapters} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={value} adapters={firstAdapters} onChange={onChange} />);
     replaceA(screen, '2');
 
-    screen.rerender(
-      <Inspecta value={value} adapters={secondAdapters} onChange={onChange} />,
-    );
+    screen.rerender(<Inspecta value={value} adapters={secondAdapters} onChange={onChange} />);
 
     expect(signal.aborted).toBe(true);
     expect(screen.queryByRole('textbox', { name: /a value/ })).not.toBeInTheDocument();
@@ -1085,9 +1073,7 @@ describe('공개 편집 event', () => {
     replaceA(screen, '2');
     const nextRoot = (onChange.mock.calls[0]![0] as { nextRoot: typeof initial }).nextRoot;
 
-    screen.rerender(
-      <Inspecta value={nextRoot} adapters={secondAdapters} onChange={onChange} />,
-    );
+    screen.rerender(<Inspecta value={nextRoot} adapters={secondAdapters} onChange={onChange} />);
 
     expect(signal.aborted).toBe(true);
     expect(screen.queryByRole('textbox', { name: /a value/ })).not.toBeInTheDocument();
@@ -1289,11 +1275,7 @@ describe('공개 편집 event', () => {
     );
     try {
       const screen = render(
-        <Inspecta
-          value={{ a: 1 }}
-          onChange={onChange}
-          onAdapterDiagnostic={onAdapterDiagnostic}
-        />,
+        <Inspecta value={{ a: 1 }} onChange={onChange} onAdapterDiagnostic={onAdapterDiagnostic} />,
       );
 
       replaceA(screen);
@@ -1318,11 +1300,7 @@ describe('공개 편집 event', () => {
       .build();
     const onSelect = vi.fn();
     const screen = render(
-      <Inspecta
-        value={{ visible: 1, hidden: 'secret' }}
-        adapters={[hidden]}
-        onSelect={onSelect}
-      />,
+      <Inspecta value={{ visible: 1, hidden: 'secret' }} adapters={[hidden]} onSelect={onSelect} />,
     );
 
     fireEvent.click(screen.container.querySelector('.document-value-number')!);
@@ -1504,9 +1482,7 @@ describe('공개 편집 event', () => {
         },
       })
       .build();
-    const screen = render(
-      <Inspecta value={1} adapters={[adapter]} onChange={() => {}} />,
-    );
+    const screen = render(<Inspecta value={1} adapters={[adapter]} onChange={() => {}} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Edit root value/ }));
     fireEvent.change(screen.getByRole('textbox', { name: /root value/ }), {
@@ -1576,18 +1552,14 @@ describe('공개 편집 event', () => {
       .scalar((value) => ({ kind: 'number', typeLabel: 'Number', summary: String(value) }))
       .build();
     const onChange = vi.fn();
-    const screen = render(
-      <Inspecta value={1} adapters={[editable]} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={1} adapters={[editable]} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Edit root value/ }));
     fireEvent.change(screen.getByRole('textbox', { name: /root value/ }), {
       target: { value: '2' },
     });
 
-    screen.rerender(
-      <Inspecta value={1} adapters={[readonly]} onChange={onChange} />,
-    );
+    screen.rerender(<Inspecta value={1} adapters={[readonly]} onChange={onChange} />);
 
     expect(screen.queryByRole('textbox', { name: /root value/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Apply edit/ })).not.toBeInTheDocument();
@@ -1609,9 +1581,7 @@ describe('공개 편집 event', () => {
 
   it('교체 불가능한 조상 아래에는 삭제/추가 버튼을 렌더링하지 않는다', () => {
     const onChange = vi.fn();
-    const screen = render(
-      <Inspecta value={new Map([['obj', { a: 1 }]])} onChange={onChange} />,
-    );
+    const screen = render(<Inspecta value={new Map([['obj', { a: 1 }]])} onChange={onChange} />);
 
     // Map entry에는 replacement가 없으므로 그 아래 mutation 어포던스는 나타나지 않는다.
     expect(screen.queryByRole('button', { name: 'Delete a' })).not.toBeInTheDocument();

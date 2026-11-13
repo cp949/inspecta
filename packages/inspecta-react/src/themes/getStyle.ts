@@ -1,13 +1,13 @@
-import { base16Themes, createStyling, getBase16Theme } from "react-base16-styling";
+import { base16Themes, createStyling, getBase16Theme } from 'react-base16-styling';
 import type {
   Base16Theme,
   Styling,
   StylingConfig,
   Theme as Base16Input,
-} from "react-base16-styling";
-import { inspecta_default, inspecta_grey } from "./base16/inspecta-themes.js";
-import constants from "./styleConstants.js";
-import type { InspectaProps } from "../types.js";
+} from 'react-base16-styling';
+import { inspecta_default, inspecta_grey } from './base16/inspecta-themes.js';
+import constants from './styleConstants.js';
+import type { InspectaProps } from '../types.js';
 import {
   contrastRatio,
   hasTransparentAlpha,
@@ -15,7 +15,7 @@ import {
   NON_TEXT_CONTRAST,
   selectReadableColor,
   withAlpha,
-} from "./contrast.js";
+} from './contrast.js';
 
 export interface InspectaThemeTokens {
   readonly background: string;
@@ -47,8 +47,8 @@ export interface InspectaThemeTokens {
 
 const INSPECTA_BASE16_THEMES = {
   ...base16Themes,
-  "inspecta-default": inspecta_default,
-  "inspecta-grey": inspecta_grey,
+  'inspecta-default': inspecta_default,
+  'inspecta-grey': inspecta_grey,
 };
 
 let hasReportedInvalidContrast = false;
@@ -56,7 +56,7 @@ const isDevelopmentBuild =
   (import.meta as ImportMeta & { readonly env?: { readonly DEV?: boolean } }).env?.DEV === true;
 
 function readableFallback(background: string): string {
-  return selectReadableColor(["#ffffff", "#111827"], background, "#111827");
+  return selectReadableColor(['#ffffff', '#111827'], background, '#111827');
 }
 
 function reportInvalidContrast(base16: Base16Theme): void {
@@ -93,17 +93,17 @@ function reportInvalidContrast(base16: Base16Theme): void {
 }
 
 /** Resolves the same base16 theme used by component styling, including Inspecta's built-in themes. */
-export function resolveBase16Theme(theme: InspectaProps["theme"] | false | undefined): Base16Theme {
+export function resolveBase16Theme(theme: InspectaProps['theme'] | false | undefined): Base16Theme {
   if (theme === false) {
     return inspecta_grey;
   }
-  return (
-    getBase16Theme(theme as Base16Input, INSPECTA_BASE16_THEMES) ?? inspecta_default
-  );
+  return getBase16Theme(theme as Base16Input, INSPECTA_BASE16_THEMES) ?? inspecta_default;
 }
 
 /** Internal semantic colors derived from the resolved base16 palette in stable role priority order. */
-export function getThemeTokens(theme: InspectaProps["theme"] | false | undefined): InspectaThemeTokens {
+export function getThemeTokens(
+  theme: InspectaProps['theme'] | false | undefined,
+): InspectaThemeTokens {
   const base16 = resolveBase16Theme(theme);
   reportInvalidContrast(base16);
   const background = base16.base00;
@@ -127,7 +127,11 @@ export function getThemeTokens(theme: InspectaProps["theme"] | false | undefined
       // 그대로 쓰고(이 분기는 원래도 안전했다), danger 텍스트는 danger 배경(base08)
       // 위에서 직접 대비를 계산한다.
       objectSizeBackground: base16.base02,
-      dangerForeground: selectReadableColor(['#ffffff', '#111827'], base16.base08, readableFallback(base16.base08)),
+      dangerForeground: selectReadableColor(
+        ['#ffffff', '#111827'],
+        base16.base08,
+        readableFallback(base16.base08),
+      ),
       // control이 'inherit'이라(위 주석 참고) 실제 배경은 CSS 폴백(styles.css
       // .document-edit-apply의 `var(--inspecta-control, #6a45f0)`)이 된다. 그 폴백은
       // 흰 텍스트를 염두에 두고 골랐으므로 여기서도 흰색을 그대로 쓴다(투명 배경
@@ -141,9 +145,21 @@ export function getThemeTokens(theme: InspectaProps["theme"] | false | undefined
     background,
     readableFallback(background),
   );
-  const muted = selectReadableColor([base16.base05, base16.base04, foreground], background, foreground);
-  const danger = selectReadableColor([base16.base08, base16.base09, foreground], background, foreground);
-  const control = selectReadableColor([base16.base0D, base16.base0E, foreground], background, foreground);
+  const muted = selectReadableColor(
+    [base16.base05, base16.base04, foreground],
+    background,
+    foreground,
+  );
+  const danger = selectReadableColor(
+    [base16.base08, base16.base09, foreground],
+    background,
+    foreground,
+  );
+  const control = selectReadableColor(
+    [base16.base0D, base16.base0E, foreground],
+    background,
+    foreground,
+  );
   // border/focus는 텍스트가 아니라 input 등 UI 컴포넌트의 시각적 경계선(border-color,
   // outline)에 쓰이므로 WCAG 1.4.11 non-text contrast 기준(3:1)을 적용한다. 4.5:1 텍스트
   // 기준을 그대로 쓰면 solarized에서 두 후보 모두 통과하지 못해 동일한 foreground
@@ -176,10 +192,11 @@ export function getThemeTokens(theme: InspectaProps["theme"] | false | undefined
       background,
       foreground,
     ),
-    hover: withAlpha(
-      selectReadableColor([base16.base0D, base16.base0E, foreground], background, foreground),
-      0.08,
-    ) ?? 'transparent',
+    hover:
+      withAlpha(
+        selectReadableColor([base16.base0D, base16.base0E, foreground], background, foreground),
+        0.08,
+      ) ?? 'transparent',
     focusShadow: withAlpha(focus, 0.12) ?? 'transparent',
     // object-size 배지 텍스트는 `.object-size`에 Theme()가 spread되지 않아(컴포넌트
     // 결함, 이번 fix 범위 밖) muted가 아니라 .inspecta-react에서 상속된 foreground로
@@ -192,7 +209,11 @@ export function getThemeTokens(theme: InspectaProps["theme"] | false | undefined
     // danger 배경 위의 텍스트/아이콘은 기존에 background 토큰을 재사용했는데, background가
     // 투명일 수 있어(다른 분기) 그 관성으로 여기서도 안전을 보장하려면 danger 배경 위에서
     // 직접 대비를 계산해야 한다.
-    dangerForeground: selectReadableColor([background, '#ffffff', '#111827'], danger, readableFallback(danger)),
+    dangerForeground: selectReadableColor(
+      [background, '#ffffff', '#111827'],
+      danger,
+      readableFallback(danger),
+    ),
     // .document-edit-apply(편집 적용 버튼)는 accent-filled 배경(control)에 기존에
     // background 토큰을 텍스트 색으로 재사용했다 — 같은 버그 클래스. control 배경
     // 위에서 직접 대비를 계산한다.
@@ -262,45 +283,45 @@ const colorMap = (theme: Base16Theme): ThemeColorMap => {
     );
   };
   return {
-  backgroundColor: tokens.background,
-  ellipsisColor: roleColor([theme.base09]),
-  braceColor: tokens.foreground,
-  expandedIcon: roleColor([theme.base0D, tokens.control], 3),
-  collapsedIcon: roleColor([theme.base0E, tokens.control], 3),
-  keyColor: tokens.key,
-  arrayKeyColor: tokens.accent,
-  objectSize: tokens.muted,
-  copyToClipboard: tokens.control,
-  copyToClipboardCheck: tokens.accent,
-  objectBorder: tokens.border,
-  dataTypes: {
-    boolean: roleColor([theme.base0E]),
-    date: roleColor([theme.base0D]),
-    float: roleColor([theme.base0B]),
-    function: roleColor([theme.base0D]),
-    integer: roleColor([theme.base0F]),
-    string: roleColor([theme.base09]),
-    nan: roleColor([theme.base08, tokens.danger]),
-    null: roleColor([theme.base0A]),
-    undefined: roleColor([theme.base05, tokens.muted]),
-    regexp: roleColor([theme.base0A]),
-    background: tokens.border,
-  },
-  editVariable: {
-    editIcon: tokens.control,
-    cancelIcon: tokens.danger,
-    removeIcon: tokens.danger,
-    addIcon: tokens.control,
-    checkIcon: tokens.control,
-    background: tokens.background,
-    color: tokens.foreground,
-    border: tokens.border,
-  },
-  transactionError: {
-    background: tokens.danger,
-    iconColor: tokens.dangerForeground,
-    fontColor: tokens.dangerForeground,
-  },
+    backgroundColor: tokens.background,
+    ellipsisColor: roleColor([theme.base09]),
+    braceColor: tokens.foreground,
+    expandedIcon: roleColor([theme.base0D, tokens.control], 3),
+    collapsedIcon: roleColor([theme.base0E, tokens.control], 3),
+    keyColor: tokens.key,
+    arrayKeyColor: tokens.accent,
+    objectSize: tokens.muted,
+    copyToClipboard: tokens.control,
+    copyToClipboardCheck: tokens.accent,
+    objectBorder: tokens.border,
+    dataTypes: {
+      boolean: roleColor([theme.base0E]),
+      date: roleColor([theme.base0D]),
+      float: roleColor([theme.base0B]),
+      function: roleColor([theme.base0D]),
+      integer: roleColor([theme.base0F]),
+      string: roleColor([theme.base09]),
+      nan: roleColor([theme.base08, tokens.danger]),
+      null: roleColor([theme.base0A]),
+      undefined: roleColor([theme.base05, tokens.muted]),
+      regexp: roleColor([theme.base0A]),
+      background: tokens.border,
+    },
+    editVariable: {
+      editIcon: tokens.control,
+      cancelIcon: tokens.danger,
+      removeIcon: tokens.danger,
+      addIcon: tokens.control,
+      checkIcon: tokens.control,
+      background: tokens.background,
+      color: tokens.foreground,
+      border: tokens.border,
+    },
+    transactionError: {
+      background: tokens.danger,
+      iconColor: tokens.dangerForeground,
+      fontColor: tokens.dangerForeground,
+    },
   };
 };
 
@@ -308,44 +329,44 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
   const colors = colorMap(theme);
 
   return {
-    "app-container": {
+    'app-container': {
       fontFamily: constants.globalFontFamily,
       cursor: constants.globalCursor,
       backgroundColor: colors.backgroundColor,
-      position: "relative",
+      position: 'relative',
     },
     ellipsis: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.ellipsisColor,
       fontSize: constants.ellipsisFontSize,
       lineHeight: constants.ellipsisLineHeight,
       cursor: constants.ellipsisCursor,
     },
-    "brace-row": {
-      display: "inline-block",
-      cursor: "pointer",
+    'brace-row': {
+      display: 'inline-block',
+      cursor: 'pointer',
     },
     brace: {
-      display: "inline-block",
+      display: 'inline-block',
       cursor: constants.braceCursor,
       fontWeight: constants.braceFontWeight,
       color: colors.braceColor,
     },
-    "expanded-icon": {
+    'expanded-icon': {
       color: colors.expandedIcon,
     },
-    "collapsed-icon": {
+    'collapsed-icon': {
       color: colors.collapsedIcon,
     },
     colon: {
-      display: "inline-block",
+      display: 'inline-block',
       margin: constants.keyMargin,
       color: colors.keyColor,
-      verticalAlign: "top",
+      verticalAlign: 'top',
     },
     // 루트 노드(jsvRoot=true)는 objectKeyVal과 달리 전용 스타일이 없다 — 지금까지 존재하지 않는
     // 키였던 탓에 조용히 무시되던 것과 동일한 결과(빈 스타일)를 타입 안전하게 유지한다.
-    "jsv-root": {},
+    'jsv-root': {},
     objectKeyVal: (styling: Styling, ...rest: unknown[]) => {
       const variableStyle = rest[0] as Record<string, unknown> | undefined;
       return {
@@ -353,101 +374,101 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
           paddingTop: constants.keyValPaddingTop,
           paddingRight: constants.keyValPaddingRight,
           paddingBottom: constants.keyValPaddingBottom,
-          borderLeft: constants.keyValBorderLeft + " " + colors.objectBorder,
-          ":hover": {
-            paddingLeft: (variableStyle?.paddingLeft as number) - 1 + "px",
-            borderLeft: constants.keyValBorderHover + " " + colors.objectBorder,
+          borderLeft: constants.keyValBorderLeft + ' ' + colors.objectBorder,
+          ':hover': {
+            paddingLeft: (variableStyle?.paddingLeft as number) - 1 + 'px',
+            borderLeft: constants.keyValBorderHover + ' ' + colors.objectBorder,
           },
           ...variableStyle,
-        } as NonNullable<Styling["style"]>,
+        } as NonNullable<Styling['style']>,
       };
     },
-    "object-key-val-no-border": {
+    'object-key-val-no-border': {
       padding: constants.keyValPadding,
     },
-    "pushed-content": {
+    'pushed-content': {
       marginLeft: constants.pushedContentMarginLeft,
     },
     variableValue: (styling: Styling, ...rest: unknown[]) => {
       const variableStyle = rest[0] as Record<string, unknown> | undefined;
       return {
         style: {
-          display: "inline-block",
+          display: 'inline-block',
           paddingRight: constants.variableValuePaddingRight,
-          position: "relative",
+          position: 'relative',
           ...variableStyle,
         },
       };
     },
-    "object-name": {
-      display: "inline-block",
+    'object-name': {
+      display: 'inline-block',
       color: colors.keyColor,
       letterSpacing: constants.keyLetterSpacing,
       fontStyle: constants.keyFontStyle,
       verticalAlign: constants.keyVerticalAlign,
       opacity: constants.keyOpacity,
-      ":hover": {
+      ':hover': {
         opacity: constants.keyOpacityHover,
       },
-    } as NonNullable<Styling["style"]>,
-    "array-key": {
-      display: "inline-block",
+    } as NonNullable<Styling['style']>,
+    'array-key': {
+      display: 'inline-block',
       color: colors.arrayKeyColor,
       letterSpacing: constants.keyLetterSpacing,
       fontStyle: constants.keyFontStyle,
       verticalAlign: constants.keyVerticalAlign,
       opacity: constants.keyOpacity,
-      ":hover": {
+      ':hover': {
         opacity: constants.keyOpacityHover,
       },
-    } as NonNullable<Styling["style"]>,
-    "object-size": {
+    } as NonNullable<Styling['style']>,
+    'object-size': {
       color: colors.objectSize,
       borderRadius: constants.objectSizeBorderRadius,
       fontStyle: constants.objectSizeFontStyle,
       margin: constants.objectSizeMargin,
-      cursor: "default",
+      cursor: 'default',
     },
-    "data-type-label": {
+    'data-type-label': {
       fontSize: constants.dataTypeFontSize,
       marginRight: constants.dataTypeMarginRight,
       opacity: constants.datatypeOpacity,
       color: getThemeTokens(theme).type,
     },
     boolean: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.boolean,
     },
     date: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.date,
     },
-    "date-value": {
+    'date-value': {
       marginLeft: constants.dateValueMarginLeft,
     },
     float: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.float,
     },
     function: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.function,
-      cursor: "pointer",
-      whiteSpace: "pre-line",
+      cursor: 'pointer',
+      whiteSpace: 'pre-line',
     },
-    "function-value": {
-      fontStyle: "italic",
+    'function-value': {
+      fontStyle: 'italic',
     },
     integer: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.integer,
     },
     string: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.string,
     },
     nan: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.nan,
       fontSize: constants.nanFontSize,
       fontWeight: constants.nanFontWeight,
@@ -456,7 +477,7 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
       borderRadius: constants.nanBorderRadius,
     },
     null: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.null,
       fontSize: constants.nullFontSize,
       fontWeight: constants.nullFontWeight,
@@ -465,7 +486,7 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
       borderRadius: constants.nullBorderRadius,
     },
     undefined: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.undefined,
       fontSize: constants.undefinedFontSize,
       padding: constants.undefinedPadding,
@@ -473,78 +494,78 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
       backgroundColor: colors.dataTypes.background,
     },
     regexp: {
-      display: "inline-block",
+      display: 'inline-block',
       color: colors.dataTypes.regexp,
     },
-    "copy-to-clipboard": {
+    'copy-to-clipboard': {
       cursor: constants.clipboardCursor,
     },
-    "copy-icon": {
+    'copy-icon': {
       color: colors.copyToClipboard,
       fontSize: constants.iconFontSize,
     },
-    "copy-icon-copied": {
+    'copy-icon-copied': {
       color: colors.copyToClipboardCheck,
     },
-    "array-group-meta-data": {
-      display: "inline-block",
+    'array-group-meta-data': {
+      display: 'inline-block',
       padding: constants.arrayGroupMetaPadding,
     },
-    "object-meta-data": {
-      display: "inline-block",
+    'object-meta-data': {
+      display: 'inline-block',
       padding: constants.metaDataPadding,
     },
-    "icon-container": {
-      display: "inline-block",
+    'icon-container': {
+      display: 'inline-block',
       width: constants.iconContainerWidth,
     },
     tooltip: {
       padding: constants.tooltipPadding,
     },
     removeVarIcon: {
-      verticalAlign: "top",
-      display: "inline-block",
+      verticalAlign: 'top',
+      display: 'inline-block',
       color: colors.editVariable.removeIcon,
       cursor: constants.iconCursor,
       fontSize: constants.iconFontSize,
       marginRight: constants.iconMarginRight,
     },
     addVarIcon: {
-      verticalAlign: "top",
-      display: "inline-block",
+      verticalAlign: 'top',
+      display: 'inline-block',
       color: colors.editVariable.addIcon,
       cursor: constants.iconCursor,
       fontSize: constants.iconFontSize,
       marginRight: constants.iconMarginRight,
     },
     editVarIcon: {
-      verticalAlign: "top",
-      display: "inline-block",
+      verticalAlign: 'top',
+      display: 'inline-block',
       color: colors.editVariable.editIcon,
       cursor: constants.iconCursor,
       fontSize: constants.iconFontSize,
       marginRight: constants.iconMarginRight,
     },
-    "edit-icon-container": {
-      display: "inline-block",
-      verticalAlign: "top",
+    'edit-icon-container': {
+      display: 'inline-block',
+      verticalAlign: 'top',
     },
-    "check-icon": {
-      display: "inline-block",
+    'check-icon': {
+      display: 'inline-block',
       cursor: constants.iconCursor,
       color: colors.editVariable.checkIcon,
       fontSize: constants.iconFontSize,
       paddingRight: constants.iconPaddingRight,
     },
-    "cancel-icon": {
-      display: "inline-block",
+    'cancel-icon': {
+      display: 'inline-block',
       cursor: constants.iconCursor,
       color: colors.editVariable.cancelIcon,
       fontSize: constants.iconFontSize,
       paddingRight: constants.iconPaddingRight,
     },
-    "edit-input": {
-      display: "inline-block",
+    'edit-input': {
+      display: 'inline-block',
       minWidth: constants.editInputMinWidth,
       borderRadius: constants.editInputBorderRadius,
       backgroundColor: colors.editVariable.background,
@@ -553,36 +574,36 @@ const getDefaultThemeStyling = (theme: Base16Theme) => {
       marginRight: constants.editInputMarginRight,
       fontFamily: constants.editInputFontFamily,
     },
-    "detected-row": {
+    'detected-row': {
       paddingTop: constants.detectedRowPaddingTop,
     },
-    "function-ellipsis": {
-      display: "inline-block",
+    'function-ellipsis': {
+      display: 'inline-block',
       color: colors.ellipsisColor,
       fontSize: constants.ellipsisFontSize,
       lineHeight: constants.ellipsisLineHeight,
       cursor: constants.ellipsisCursor,
     },
-    "transaction-error": {
-      display: "inline-flex",
-      alignItems: "center",
-      padding: "3px 6px",
-      borderRadius: "2px",
+    'transaction-error': {
+      display: 'inline-flex',
+      alignItems: 'center',
+      padding: '3px 6px',
+      borderRadius: '2px',
       color: colors.transactionError.fontColor,
       backgroundColor: colors.transactionError.background,
     },
-    "transaction-error-label": {
-      marginRight: "6px",
+    'transaction-error-label': {
+      marginRight: '6px',
     },
-    "transaction-error-dismiss": {
-      cursor: "pointer",
+    'transaction-error-dismiss': {
+      cursor: 'pointer',
       color: colors.transactionError.iconColor,
       border: 0,
       padding: 0,
-      background: "transparent",
+      background: 'transparent',
     },
-    "transaction-status": {
-      display: "inline-block",
+    'transaction-status': {
+      display: 'inline-block',
     },
   } satisfies StylingConfig;
 };
@@ -592,7 +613,7 @@ type ThemeStyleKey = keyof ReturnType<typeof getDefaultThemeStyling>;
 
 const getBase16ForTheme = (theme: Base16Input | false | undefined) => {
   let inspectaTheme = inspecta_default;
-  if (theme === false || theme === "none") {
+  if (theme === false || theme === 'none') {
     inspectaTheme = inspecta_grey;
   }
   return createStyling(getDefaultThemeStyling, {
@@ -603,16 +624,12 @@ const getBase16ForTheme = (theme: Base16Input | false | undefined) => {
 
 /** 컴포넌트별 테마 스타일을 계산한다. `{...Theme(theme, 'component-key', extraStyle)}`처럼 JSX에 스프레드한다. */
 export default function style(
-  theme: InspectaProps["theme"] | false | undefined,
-  component:
-    ThemeStyleKey | false | undefined | (ThemeStyleKey | false | undefined)[],
+  theme: InspectaProps['theme'] | false | undefined,
+  component: ThemeStyleKey | false | undefined | (ThemeStyleKey | false | undefined)[],
   args?: Record<string, unknown>,
 ): Styling {
   if (!theme) {
-    console.error("theme has not been set");
+    console.error('theme has not been set');
   }
-  return getBase16ForTheme(theme as Base16Input | false | undefined)(
-    component,
-    args,
-  );
+  return getBase16ForTheme(theme as Base16Input | false | undefined)(component, args);
 }

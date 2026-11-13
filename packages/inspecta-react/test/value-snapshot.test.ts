@@ -352,8 +352,16 @@ describe('값 snapshot', () => {
     });
     const samePublicPath = publicToken?.path.map((segment) => ({ ...segment }));
     const sameSecretPath = secretToken?.path.map((segment) => ({ ...segment }));
-    const resolvedPublic = snapshot.resolve(publicToken?.node.value, samePublicPath ?? [], 'collection');
-    const resolvedSecret = snapshot.resolve(secretToken?.node.value, sameSecretPath ?? [], 'collection');
+    const resolvedPublic = snapshot.resolve(
+      publicToken?.node.value,
+      samePublicPath ?? [],
+      'collection',
+    );
+    const resolvedSecret = snapshot.resolve(
+      secretToken?.node.value,
+      sameSecretPath ?? [],
+      'collection',
+    );
 
     expect(resolvedPublic.path).toBe(publicToken?.path);
     expect(resolvedSecret.path).toBe(secretToken?.path);
@@ -631,8 +639,12 @@ describe('값 snapshot', () => {
       .hideRawSelection()
       .build();
     const shared = { value: 1 };
-    const snapshot = createValueSnapshot({ secret: shared, visible: shared, again: shared }, [redaction]);
-    const [secret, visible, again] = snapshot.children(snapshot.resolve(snapshot.rootValue, [], null));
+    const snapshot = createValueSnapshot({ secret: shared, visible: shared, again: shared }, [
+      redaction,
+    ]);
+    const [secret, visible, again] = snapshot.children(
+      snapshot.resolve(snapshot.rootValue, [], null),
+    );
 
     expect(secret?.node.presentation).toMatchObject({
       status: 'opaque',
@@ -1511,7 +1523,9 @@ describe('값 snapshot', () => {
     const access = snapshot.childAccess(root, { sortKeys: false });
     structuredClone(buffer, { transfer: [buffer] });
 
-    expect(() => access.request({ type: 'range', start: 0, count: 1 }, { maxSteps: 1 })).not.toThrow();
+    expect(() =>
+      access.request({ type: 'range', start: 0, count: 1 }, { maxSteps: 1 }),
+    ).not.toThrow();
     expect(snapshot.resolve(snapshot.rootValue, [], null).documentKind).toBe('invalid');
     expect(snapshot.drainDiagnostics()).toEqual([
       expect.objectContaining({ phase: 'children', code: 'UNREADABLE_VALUE' }),

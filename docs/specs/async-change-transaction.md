@@ -40,9 +40,9 @@ transaction 조율은 in-process지만 persistence는 원격이거나 완전히 
 export type ChangeDecision =
   | void
   | false
-  | { readonly status: "accepted" }
+  | { readonly status: 'accepted' }
   | {
-      readonly status: "rejected";
+      readonly status: 'rejected';
       readonly message?: string;
     };
 
@@ -66,14 +66,14 @@ export interface InspectaProps<Root = unknown> {
 
 유효한 반환은 다음뿐이다.
 
-| 결과 | 의미 |
-| --- | --- |
-| `undefined` | accepted |
-| `false` | `validationMessage`로 rejected |
-| `{ status: "accepted" }` | accepted |
-| `{ status: "rejected", message? }` | 안전한 consumer 메시지 또는 `validationMessage`로 rejected |
-| 유효한 결과의 fulfilled Promise-like | pending 이후 해당 decision |
-| throw, rejected Promise-like, throw하는 `then` 접근, 그 외 모든 결과 | fail-closed |
+| 결과                                                                 | 의미                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `undefined`                                                          | accepted                                                   |
+| `false`                                                              | `validationMessage`로 rejected                             |
+| `{ status: "accepted" }`                                             | accepted                                                   |
+| `{ status: "rejected", message? }`                                   | 안전한 consumer 메시지 또는 `validationMessage`로 rejected |
+| 유효한 결과의 fulfilled Promise-like                                 | pending 이후 해당 decision                                 |
+| throw, rejected Promise-like, throw하는 `then` 접근, 그 외 모든 결과 | fail-closed                                                |
 
 `true`, 임의 객체 등 과거라면 타입 오류였을 런타임 결과는 우연히 accept되는 대신 명시적으로 실패 처리된다.
 
@@ -96,7 +96,7 @@ persistence adapter는 다음 순서를 따라야 한다.
     await saveDocument(event.nextRoot, { signal });
     if (signal.aborted) return false;
     setValue(event.nextRoot);
-    return { status: "accepted" };
+    return { status: 'accepted' };
   }}
 />
 ```

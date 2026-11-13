@@ -29,20 +29,20 @@ value adapter 모듈은 다음을 다룬다.
 ```
 
 ```ts
-const moneyAdapter = valueAdapter("money")
+const moneyAdapter = valueAdapter('money')
   .when((value): value is Money => value instanceof Money)
   .scalar((money) => ({
-    kind: "money",
-    typeLabel: "Money",
+    kind: 'money',
+    typeLabel: 'Money',
     summary: `${money.currency} ${money.amount}`,
-    tone: "number",
+    tone: 'number',
   }))
   .edit({
     format: (money) => money.amount.toString(),
     parse: (input) =>
       /^-?\d+$/.test(input)
-        ? { ok: true, value: new Money(BigInt(input), "KRW") }
-        : { ok: false, message: "정수를 입력하세요." },
+        ? { ok: true, value: new Money(BigInt(input), 'KRW') }
+        : { ok: false, message: '정수를 입력하세요.' },
   })
   .build();
 ```
@@ -52,7 +52,7 @@ builder는 불투명한 adapter를 만든다. 호출자는 순회, reference, pa
 ## 공개 타입
 
 ```ts
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react';
 
 export type JsonValue =
   | null
@@ -65,17 +65,17 @@ export type JsonValue =
 export type DocumentPath = readonly DocumentPathSegment[];
 
 export type DocumentPathSegment =
-  | { readonly kind: "property"; readonly key: string; readonly label: string }
-  | { readonly kind: "symbol"; readonly id: string; readonly label: string }
-  | { readonly kind: "index"; readonly index: number; readonly label: string }
+  | { readonly kind: 'property'; readonly key: string; readonly label: string }
+  | { readonly kind: 'symbol'; readonly id: string; readonly label: string }
+  | { readonly kind: 'index'; readonly index: number; readonly label: string }
   | {
-      readonly kind: "entry";
+      readonly kind: 'entry';
       readonly adapterId: string;
       readonly id: string;
       readonly label: string;
     };
 
-export type ParentKind = "scalar" | "collection" | "opaque" | "invalid" | null;
+export type ParentKind = 'scalar' | 'collection' | 'opaque' | 'invalid' | null;
 
 export interface MatchContext {
   readonly path: DocumentPath;
@@ -87,26 +87,26 @@ export interface PresentContext extends MatchContext {
 }
 
 export interface SemanticPresentation {
-  readonly status: "ready" | "opaque" | "invalid";
-  readonly shape: "scalar" | "collection";
+  readonly status: 'ready' | 'opaque' | 'invalid';
+  readonly shape: 'scalar' | 'collection';
   readonly kind: string;
   readonly typeLabel: string;
   readonly summary: string;
   readonly detail?: string;
   readonly tone?:
-    | "neutral"
-    | "string"
-    | "number"
-    | "boolean"
-    | "null"
-    | "muted"
-    | "warning"
-    | "error";
+    | 'neutral'
+    | 'string'
+    | 'number'
+    | 'boolean'
+    | 'null'
+    | 'muted'
+    | 'warning'
+    | 'error';
 }
 
 export interface ReferencePresentation {
-  readonly status: "reference";
-  readonly referenceKind: "circular" | "shared";
+  readonly status: 'reference';
+  readonly referenceKind: 'circular' | 'shared';
   readonly target: DocumentPath;
   readonly summary: string;
 }
@@ -173,7 +173,7 @@ export interface PresentationInput {
   readonly typeLabel: string;
   readonly summary: string;
   readonly detail?: string;
-  readonly tone?: SemanticPresentation["tone"];
+  readonly tone?: SemanticPresentation['tone'];
 }
 
 export interface CollectionPresentationInput extends PresentationInput {
@@ -188,9 +188,7 @@ export interface ValueAdapter<T = unknown, Id extends string = string> {
 }
 
 export interface MatchStage<Id extends string> {
-  when<T>(
-    guard: (value: unknown, context: MatchContext) => value is T,
-  ): ShapeStage<Id, T>;
+  when<T>(guard: (value: unknown, context: MatchContext) => value is T): ShapeStage<Id, T>;
   forClass<T>(ctor: abstract new (...args: any[]) => T): ShapeStage<Id, T>;
 }
 
@@ -210,33 +208,24 @@ export interface ShapeStage<Id extends string, T> {
 export interface TerminalAdapterBuilder<Id extends string, T> {
   strictJson(project: (value: T) => JsonValue): TerminalAdapterBuilder<Id, T>;
   hideRawSelection(): TerminalAdapterBuilder<Id, T>;
-  renderer(
-    render: (props: SemanticRendererProps) => ReactNode,
-  ): TerminalAdapterBuilder<Id, T>;
+  renderer(render: (props: SemanticRendererProps) => ReactNode): TerminalAdapterBuilder<Id, T>;
   build(): ValueAdapter<T, Id>;
 }
 
-export interface ScalarAdapterBuilder<
-  Id extends string,
-  T,
-> extends TerminalAdapterBuilder<Id, T> {
+export interface ScalarAdapterBuilder<Id extends string, T> extends TerminalAdapterBuilder<Id, T> {
   strictJson(project: (value: T) => JsonValue): ScalarAdapterBuilder<Id, T>;
   hideRawSelection(): ScalarAdapterBuilder<Id, T>;
-  renderer(
-    render: (props: SemanticRendererProps) => ReactNode,
-  ): ScalarAdapterBuilder<Id, T>;
+  renderer(render: (props: SemanticRendererProps) => ReactNode): ScalarAdapterBuilder<Id, T>;
   edit(codec: EditCodec<T>): ScalarAdapterBuilder<Id, T>;
 }
 
-export interface CollectionAdapterBuilder<
-  Id extends string,
-  T,
-> extends TerminalAdapterBuilder<Id, T> {
+export interface CollectionAdapterBuilder<Id extends string, T> extends TerminalAdapterBuilder<
+  Id,
+  T
+> {
   strictJson(project: (value: T) => JsonValue): CollectionAdapterBuilder<Id, T>;
   hideRawSelection(): CollectionAdapterBuilder<Id, T>;
-  renderer(
-    render: (props: SemanticRendererProps) => ReactNode,
-  ): CollectionAdapterBuilder<Id, T>;
+  renderer(render: (props: SemanticRendererProps) => ReactNode): CollectionAdapterBuilder<Id, T>;
 }
 
 export function valueAdapter<const Id extends string>(id: Id): MatchStage<Id>;
@@ -274,22 +263,22 @@ export function valueAdapter<const Id extends string>(id: Id): MatchStage<Id>;
 
 built-in resolution은 모든 consumer adapter 이후에 일어난다.
 
-| 값 | shape | 기본 표시 | children | 편집 | strict JSON |
-| --- | --- | --- | --- | --- | --- |
-| `null`, boolean, string, finite number | scalar | 결정적 리터럴 | 없음 | 가능 | 가능 |
-| Array | collection | 길이 | index | descendant 편집 | 모든 descendant가 만족하면 가능 |
-| plain Object | collection | property 개수 | 안전한 data property | descendant 편집 | 모든 descendant가 만족하면 가능 |
-| `undefined`, `NaN`, `±Infinity`, Symbol | scalar | 태그된 리터럴 | 없음 | 불가 | 불가 |
-| `BigInt` | scalar | 10진수 + `n` | 없음 | 가능 | 불가 |
-| valid Date | scalar | ISO 문자열 | 선택적 detail | 가능 | 불가 |
-| RegExp | scalar | source와 flag | 없음 | 가능 | 불가 |
-| Function | scalar | 이름과 매개변수 요약 | opt-in 확장 source | 불가 | 불가 |
-| Map | collection | size | key label 포함 entry 값 | collection mutation 불가 | 불가 |
-| Set | collection | size | entry 값 | collection mutation 불가 | 불가 |
-| Error | scalar | 이름과 메시지 | opt-in stack detail | 불가 | 불가 |
-| URL | scalar | 직렬화된 URL | 없음 | 불가 | 불가 |
-| ArrayBuffer, DataView, typed array | collection | 타입과 byte 길이 | 숫자 값 | 불가 | 불가 |
-| Promise, WeakMap, WeakSet, DOM node, 미지원 class | opaque | 생성자와 안전한 요약 | 없음 | 불가 | 불가 |
+| 값                                                | shape      | 기본 표시            | children                | 편집                     | strict JSON                     |
+| ------------------------------------------------- | ---------- | -------------------- | ----------------------- | ------------------------ | ------------------------------- |
+| `null`, boolean, string, finite number            | scalar     | 결정적 리터럴        | 없음                    | 가능                     | 가능                            |
+| Array                                             | collection | 길이                 | index                   | descendant 편집          | 모든 descendant가 만족하면 가능 |
+| plain Object                                      | collection | property 개수        | 안전한 data property    | descendant 편집          | 모든 descendant가 만족하면 가능 |
+| `undefined`, `NaN`, `±Infinity`, Symbol           | scalar     | 태그된 리터럴        | 없음                    | 불가                     | 불가                            |
+| `BigInt`                                          | scalar     | 10진수 + `n`         | 없음                    | 가능                     | 불가                            |
+| valid Date                                        | scalar     | ISO 문자열           | 선택적 detail           | 가능                     | 불가                            |
+| RegExp                                            | scalar     | source와 flag        | 없음                    | 가능                     | 불가                            |
+| Function                                          | scalar     | 이름과 매개변수 요약 | opt-in 확장 source      | 불가                     | 불가                            |
+| Map                                               | collection | size                 | key label 포함 entry 값 | collection mutation 불가 | 불가                            |
+| Set                                               | collection | size                 | entry 값                | collection mutation 불가 | 불가                            |
+| Error                                             | scalar     | 이름과 메시지        | opt-in stack detail     | 불가                     | 불가                            |
+| URL                                               | scalar     | 직렬화된 URL         | 없음                    | 불가                     | 불가                            |
+| ArrayBuffer, DataView, typed array                | collection | 타입과 byte 길이     | 숫자 값                 | 불가                     | 불가                            |
+| Promise, WeakMap, WeakSet, DOM node, 미지원 class | opaque     | 생성자와 안전한 요약 | 없음                    | 불가                     | 불가                            |
 
 Invalid Date, detached binary storage 등 인식은 되지만 읽을 수 없는 값은 Invalid Value presentation과 진단을 내고 복사·편집 기능을 갖지 않는다.
 
