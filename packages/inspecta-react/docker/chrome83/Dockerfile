@@ -14,7 +14,7 @@
 FROM debian:buster-slim
 
 ARG NODE_VERSION=24.12.0
-ARG PNPM_VERSION=11.23.0
+ARG PNPM_VERSION=12.20.0
 
 RUN set -eux; \
     # `20200712T145349Z`(chromium=83.0.4103.116-3)로 고정한다 — 같은 버전의
@@ -40,7 +40,7 @@ RUN set -eux; \
     # 키 목록에 없으면 "Cannot find matching keyid"로 실패할 수 있어(키
     # 로테이션 문제, scrolla가 먼저 겪음) 버전에 상관없이 npm 전역 설치로
     # 이 위험 자체를 피한다. 버전은 이 저장소 루트 `package.json`의
-    # `packageManager: "pnpm@11.23.0"`과 그대로 맞춘다(버전 불일치로 인한
+    # `packageManager: "pnpm@12.20.0"`과 그대로 맞춘다(버전 불일치로 인한
     # lockfile 재계산/설치 결과 차이를 없애기 위해) — buster-slim + 이
     # Node 버전 조합에서 설치가 실제로 성공함을 이 floor validation 실행에서
     # 확인했다.
