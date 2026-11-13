@@ -6,14 +6,16 @@
     "dev": "turbo run dev",
     "demo": "pnpm --filter web dev",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format": "oxfmt",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "verify": "pnpm check-types && pnpm lint && pnpm test && pnpm build",
-    "release": "node scripts/release-menu.mjs"
+    "release": "node scripts/release-menu.mjs",
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
-    "prettier": "3.9.6",
+    "oxfmt": "^0.78.0",
+    "oxlint": "^1.93.0",
     "turbo": "^2.10.12",
     "typescript": "^6.0.3"
   },

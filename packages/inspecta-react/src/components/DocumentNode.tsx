@@ -1734,6 +1734,8 @@ export default function DocumentNode({
           hidden={!expanded}
         >
           <DocumentChildren
+            // children은 React 자식이 아니라 데이터 노드 목록을 넘기는 prop이다.
+            // oxlint-disable-next-line react/no-children-prop
             children={children}
             isArray={builtIn?.collection === 'array'}
             snapshot={snapshot}
@@ -1795,6 +1797,8 @@ function DocumentChildren(props: DocumentChildrenProps) {
           <DocumentArrayGroup
             key={childKey(children[0]!)}
             {...props}
+            // children은 React 자식이 아니라 데이터 노드 목록을 넘기는 prop이다.
+            // oxlint-disable-next-line react/no-children-prop
             children={children}
             groupIndex={index}
             groupSize={groupSize}

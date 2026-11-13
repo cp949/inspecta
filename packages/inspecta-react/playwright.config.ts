@@ -9,7 +9,6 @@ const CHROME83_PREVIEW_PORT = 4501;
 // `docs/decisions/ADR-001-legacy-browser-screen-reader-reactive-policy.md`
 // 참고) — 이 게이트 없이 무조건 포함하면 평소 `test:browser`(chromium
 // project)가 매번 chrome83용 vite build+preview까지 불필요하게 기동한다.
-// eslint-disable-next-line turbo/no-undeclared-env-vars
 const chrome83Gate = Boolean(process.env.CHROME83_WEBSERVER);
 
 /**
@@ -39,7 +38,6 @@ export default defineConfig({
     {
       command: `vite browser-test/fixtures --port ${PORT} --strictPort`,
       url: `http://127.0.0.1:${PORT}`,
-      // eslint-disable-next-line turbo/no-undeclared-env-vars
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },

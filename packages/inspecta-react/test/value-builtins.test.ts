@@ -156,7 +156,7 @@ describe('내장 값 adapter', () => {
       adapterId: 'inspecta.map',
       label: '[object]',
     });
-    expect(typeof (mapEntry?.path[0] as { id: string }).id).toBe('string');
+    expect(typeof (mapEntry!.path[0] as { id: string }).id).toBe('string');
     expect(mapEntry?.node.presentation).toMatchObject({
       status: 'ready',
       summary: 'value',

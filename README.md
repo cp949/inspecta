@@ -78,7 +78,6 @@ Accepted changes do not update the viewer until the consumer supplies the new `v
 ```text
 packages/
 ├── inspecta-react/      # public React package
-├── eslint-config/       # shared ESLint configuration
 └── typescript-config/   # shared TypeScript configuration
 apps/
 └── demo/                # interactive Next.js demo

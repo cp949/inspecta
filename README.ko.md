@@ -71,7 +71,6 @@ accept 결과도 소비자가 새 `value`를 전달하기 전에는 viewer를 �
 ```text
 packages/
 ├── inspecta-react/      # 공개 React 패키지
-├── eslint-config/       # 공유 ESLint 설정
 └── typescript-config/   # 공유 TypeScript 설정
 apps/
 └── demo/                # Next.js 기반 인터랙티브 demo
