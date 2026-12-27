@@ -36,7 +36,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `vite browser-test/fixtures --port ${PORT} --strictPort`,
+      command: `vite browser-test/fixtures --host 127.0.0.1 --port ${PORT} --strictPort`,
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

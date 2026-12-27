@@ -157,36 +157,30 @@ test('측정된 short rows는 빈틈 없이 visible viewport를 덮는다', asyn
     }, scrollTop);
     await expect
       .poll(() =>
-        page.locator(viewport).evaluate((node) => {
+        page.locator(viewport).evaluate((node, expectedScrolled) => {
+          const hasScrolled = node.scrollTop > 0;
+          if (hasScrolled !== expectedScrolled) return false;
           const viewportBox = node.getBoundingClientRect();
+          const tree = node.querySelector('[role="tree"]');
+          if (tree === null) return false;
+          const treePaddingTop = Number.parseFloat(getComputedStyle(tree).paddingTop);
+          const contentTop = Math.max(
+            viewportBox.top,
+            tree.getBoundingClientRect().top + treePaddingTop,
+          );
+          // 아직 측정 중인 overscan 행은 viewport 밖에 있을 수 있다.
           const boxes = Array.from(node.querySelectorAll<HTMLElement>('[role="treeitem"]'))
             .map((row) => row.getBoundingClientRect())
-            .sort((left, right) => left.y - right.y);
+            .filter((box) => box.bottom > contentTop && box.top < viewportBox.bottom)
+            .sort((left, right) => left.top - right.top);
           if (boxes.length === 0) return false;
-          // [role="tree"]는 상하 8px padding(src/styles.css)을 갖는 디자인 여백이다 —
-          // no-gap 계약(ADR-004 L273)은 "짧은 row 사이에 빈틈이 없어야 한다"는 것이지
-          // 이 여백을 없애라는 게 아니다. scrollTop=0에서만 이 padding이 viewport 상단에
-          // 걸쳐 보이고, 스크롤이 진행되면 padding도 함께 스크롤되어 사라진다 — 그래서
-          // "콘텐츠가 시작될 수 있는 최상단"을 viewport top과 tree의 padding 적용
-          // top 중 더 아래쪽 값으로 잡는다(스크롤 중엔 tree top이 viewport 위로 멀리
-          // 밀려나 있으므로 자연히 viewport top이 채택된다).
-          const tree = node.querySelector('[role="tree"]');
-          const treeBox = tree?.getBoundingClientRect();
-          const treePaddingTop =
-            tree === null ? 0 : Number.parseFloat(getComputedStyle(tree).paddingTop);
-          const contentTop = Math.max(
-            viewportBox.y,
-            (treeBox?.y ?? viewportBox.y) + treePaddingTop,
-          );
-          const viewportBottom = viewportBox.y + viewportBox.height;
-          let coveredBottom = boxes[0]!.y + boxes[0]!.height;
-          if (boxes[0]!.y > contentTop) return false;
-          for (const box of boxes.slice(1)) {
-            if (box.y > coveredBottom) return false;
-            coveredBottom = Math.max(coveredBottom, box.y + box.height);
+          let coveredBottom = contentTop;
+          for (const box of boxes) {
+            if (box.top > coveredBottom) return false;
+            coveredBottom = Math.max(coveredBottom, box.bottom);
           }
-          return coveredBottom >= viewportBottom;
-        }),
+          return coveredBottom >= viewportBox.bottom;
+        }, scrollTop > 0),
       )
       .toBe(true);
   }

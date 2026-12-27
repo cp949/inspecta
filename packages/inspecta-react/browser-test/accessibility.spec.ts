@@ -23,7 +23,7 @@ test.describe('tree/node 접근성 이름과 group 구조', () => {
     page,
   }) => {
     await page.goto('/');
-    const nested = page.getByRole('treeitem', { name: /^nested Object 1 item/ });
+    const nested = page.getByRole('treeitem', { name: 'nested Object 1', exact: true });
     await expect(nested).toHaveAttribute('aria-expanded', 'true');
     // role="group"은 nested의 자손이어야 한다(다른 collection의 group과 혼동하지 않도록
     // treeitem 내부로 스코프를 좁힌다).
@@ -34,7 +34,7 @@ test.describe('tree/node 접근성 이름과 group 구조', () => {
     page,
   }) => {
     await page.goto('/');
-    const nested = page.getByRole('treeitem', { name: /^nested Object 1 item/ });
+    const nested = page.getByRole('treeitem', { name: 'nested Object 1', exact: true });
     await page.getByRole('button', { name: /^nested.*collapse/ }).click();
     await expect(nested).toHaveAttribute('aria-expanded', 'false');
     await expect(nested.locator('[role="group"]')).toHaveCount(0);
@@ -123,7 +123,7 @@ test.describe('action 버튼(편집/삭제/추가/선택)의 pointer/keyboard �
     const itemA = fixture.getByRole('treeitem', { name: /^a Number 1/ });
     const actions = itemA.locator(':scope > .document-node-row > .document-node-actions');
     const nestedActions = fixture
-      .getByRole('treeitem', { name: /^nested Object 1 item/ })
+      .getByRole('treeitem', { name: 'nested Object 1', exact: true })
       .locator(':scope > .document-node-row > .document-node-actions');
     const editButton = actions.getByRole('button', { name: /Edit/ });
     const removeButton = actions.getByRole('button', { name: /Delete/ });
@@ -150,9 +150,9 @@ test.describe('action 버튼(편집/삭제/추가/선택)의 pointer/keyboard �
     page,
   }) => {
     await page.goto('/');
-    const actions = page.locator(
-      '[role="treeitem"][aria-label^="nested Object 1 item"] .document-node-actions',
-    );
+    const actions = page
+      .getByRole('treeitem', { name: 'nested Object 1', exact: true })
+      .locator(':scope > .document-node-row > .document-node-actions');
     const insertButton = actions.getByRole('button', { name: /Add item to/ });
     await expect(insertButton).toBeVisible();
     await expect(insertButton).toHaveAttribute('tabindex', '-1');

@@ -189,6 +189,13 @@ podman run --rm --network host --userns=keep-id --user "$(id -u):$(id -g)" \
 chrome83-run-final3.log` 등, 세션 종료 후 소멸하는 임시 경로)에 남겼다 — 영구
 재현은 이 절의 커맨드를 다시 실행해서 확인한다.
 
+Chrome 83 호환을 위해 패키지의 `react-base16-styling`은 `0.10.0`으로 고정한다.
+`0.10.1`이 가져오는 `color-string@2.1.4`는 모듈을 로드할 때 Chrome 83에 없는
+`Object.hasOwn`을 호출한다.
+
+브라우저 테스트의 `@playwright/test`는 `1.63.0`으로 고정한다. `1.66.1`은 요소의 가시성을
+확인할 때 Chrome 83에 없는 `Element.checkVisibility()`를 호출한다.
+
 ## 참조 benchmark
 
 deterministic work counter(`resolvedChildren`/`layoutRowReads`/`retainedLayoutRows`/
@@ -198,6 +205,13 @@ describe 블록이 실제 100,000-row indexed fixture로 증명하며, 이 count
 아래 timing 결과와 무관하게 항상 blocking이다("counter가 timing을 outrank한다").
 아래 표는 그 위에 얹는 timing 참조치이고, `browser-test/virtualization-performance.spec.ts`가
 warm-up 5회 + 측정 20회로 실측한다.
+
+일반 실행에서는 timing 샘플을 기록한다. 아래 표의 참조 환경에서 시간 기준까지 검증할 때는
+다음 명령으로 실행한다.
+
+```sh
+INSPECTA_PERF_ASSERT=1 pnpm --filter @cp949/inspecta-react test:browser --project=chromium --workers=1 virtualization-performance.spec.ts
+```
 
 **reference environment 확정 근거와 한계(browser validation 통합 리뷰 `0c4fd86` 기준 확정)**: 이 표는
 browser validation 실행 전까지 모든 항목이 "미실행"으로 비어 있어 비교할 기존

@@ -133,7 +133,10 @@ function AsyncChangeFixture() {
   const collapsed = collapseMode === 'all' ? true : collapseMode === 'depth' ? 1 : false;
 
   const interruptDismiss = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).getAttribute('aria-label') !== 'Dismiss change error') {
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest('button[aria-label="Dismiss change error"]') === null
+    ) {
       return;
     }
     const interruption = dismissInterruptionRef.current;

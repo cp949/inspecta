@@ -130,7 +130,7 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
 
     await expect(input).toBeFocused();
     await expect(input).toHaveValue('2');
-    await expect(page.getByRole('alert')).toHaveText(/Save failed: 저장 거부/);
+    await expect(page.getByRole('alert')).toHaveText('Change rejected: 저장 거부');
     await expect(page.locator('.inspecta-react')).not.toHaveAttribute('aria-busy', 'true');
   });
 
@@ -275,7 +275,7 @@ test.describe('비동기 변경 transaction의 실제 Chromium 계약', () => {
         await page.goto('/async-change.html');
         await submitNestedPending(page, origin);
 
-        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+        await expect(page.locator('body')).toBeFocused();
         await page.evaluate((mode) => window.__setCollapseMode?.(mode), collapseMode);
 
         const tree = primaryTree(page);

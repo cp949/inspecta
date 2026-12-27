@@ -176,6 +176,7 @@ test.describe('가상 트리 성능 참조 benchmark', () => {
     const initialP95 = p95(initialSamples);
     const warmScrollP95 = p95(warmScrollSamples);
     const slowWarmTasks = longTasks.filter((entry) => entry.duration > 50);
+    const assertReferenceTimings = process.env.INSPECTA_PERF_ASSERT === '1';
 
     testInfo.annotations.push(
       { type: 'inspecta-perf-environment', description: JSON.stringify(environment) },
@@ -187,6 +188,10 @@ test.describe('가상 트리 성능 참조 benchmark', () => {
       { type: 'inspecta-perf-initial-p95-ms', description: initialP95.toFixed(2) },
       { type: 'inspecta-perf-warm-scroll-p95-ms', description: warmScrollP95.toFixed(2) },
       {
+        type: 'inspecta-perf-timing-mode',
+        description: assertReferenceTimings ? 'reference' : 'informational',
+      },
+      {
         type: 'inspecta-perf-long-tasks-over-50ms',
         description: JSON.stringify(slowWarmTasks),
       },
@@ -196,11 +201,13 @@ test.describe('가상 트리 성능 참조 benchmark', () => {
     console.log('[virtualization-performance] warm scroll samples(ms)', warmScrollSamples);
     console.log('[virtualization-performance] long tasks > 50ms', slowWarmTasks);
 
-    // counter가 outrank한다 — 이 timing 계약은 기록된 reference environment에서만
-    // blocking이다. 이 실행의 실제 environment는 위 annotation과
-    // `docs/virtualization-compatibility.md`에 정직하게 기록한다.
-    expect(initialP95).toBeLessThanOrEqual(100);
-    expect(warmScrollP95).toBeLessThanOrEqual(16);
-    expect(slowWarmTasks).toEqual([]);
+    expect(initialSamples.every(Number.isFinite)).toBe(true);
+    expect(warmScrollSamples.every(Number.isFinite)).toBe(true);
+    // 참조 환경에서 지정한 실행에만 시간 기준을 적용한다.
+    if (assertReferenceTimings) {
+      expect(initialP95).toBeLessThanOrEqual(100);
+      expect(warmScrollP95).toBeLessThanOrEqual(16);
+      expect(slowWarmTasks).toEqual([]);
+    }
   });
 });

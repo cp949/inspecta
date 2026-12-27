@@ -13,7 +13,7 @@ It displays scalar roots, `Map`, `Set`, `BigInt`, circular and shared References
 Requirements:
 
 - Node.js `>=24`
-- pnpm `12.20.0`
+- pnpm `12.31.0`
 - React `18` or `19`
 
 Install the package:

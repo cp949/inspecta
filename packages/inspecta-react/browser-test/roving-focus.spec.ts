@@ -38,7 +38,7 @@ test.describe('roving tabIndex 키보드 네비게이션', () => {
 
     // a -> nested
     await itemA.press('ArrowDown');
-    const itemNested = page.getByRole('treeitem', { name: /^nested Object 1 item/ });
+    const itemNested = page.getByRole('treeitem', { name: 'nested Object 1', exact: true });
     await expect(itemNested).toBeFocused();
     await expect(itemNested).toHaveAttribute('tabindex', '0');
     await expect(itemA).toHaveAttribute('tabindex', '-1');
